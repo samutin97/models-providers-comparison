@@ -1,0 +1,51 @@
+/* ---------- бейджи тегов ---------- */
+.tag {
+  display: inline-block;
+  margin-left: 5px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--tone-muted-bg);
+  color: var(--tone-muted-fg);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.5;
+  vertical-align: 1px;
+  white-space: nowrap;
+}
+
+.tag[data-tone="warn"] { background: var(--tone-warn-bg); color: var(--tone-warn-fg); }
+.tag[data-tone="warn2"] { background: var(--tone-warn2-bg); color: var(--tone-warn2-fg); }
+.tag[data-tone="danger"] { background: var(--tone-danger-bg); color: var(--tone-danger-fg); }
+.tag[data-tone="danger2"] { background: var(--tone-danger2-bg); color: var(--tone-danger2-fg); }
+.tag[data-tone="muted"] { background: var(--tone-muted-bg); color: var(--tone-muted-fg); }
+.tag[data-tone="info"] { background: var(--tone-info-bg); color: var(--tone-info-fg); }
+.tag[data-tone="ok"] { background: var(--tone-ok-bg); color: var(--tone-ok-fg); }
+
+.tag.has-tip {
+  cursor: help;
+  border-bottom: 1px dotted currentColor;
+}
+
+/* ---------- retention ---------- */
+.tag-retention {
+  margin-left: 5px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.tag-retention[data-retention="0d"] { background: var(--tone-ok-bg); color: var(--tone-ok-fg); }
+.tag-retention[data-retention="30d"] { background: var(--tone-warn-bg); color: var(--tone-warn-fg); }
+.tag-retention[data-retention="55d"] { background: var(--tone-warn2-bg); color: var(--tone-warn2-fg); }
+.tag-retention[data-retention="nzdr"] { background: var(--tone-danger2-bg); color: var(--tone-danger2-fg); }
+
+.ref-mark {
+  margin-left: 5px;
+  color: #94a1b5;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .3px;
+}

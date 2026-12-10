@@ -1,0 +1,6 @@
+desktop.ini
+Thumbs.db
+*.log
+.vscode/
+.idea/
+node_modules/

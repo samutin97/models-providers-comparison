@@ -1,0 +1,322 @@
+/* ---------- toolbar ---------- */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 10px 0 8px;
+}
+
+.toolbar input[type="search"],
+.toolbar select {
+  min-width: 150px;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  outline: none;
+}
+
+.toolbar input[type="search"]:focus,
+.toolbar select:focus {
+  border-color: #a9c2e6;
+  box-shadow: 0 0 0 3px rgba(11, 98, 214, .09);
+}
+
+.toolbar button {
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.toolbar button:hover {
+  background: #eef2f7;
+  color: var(--ink);
+}
+
+.toolbar .count {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+/* tag chips inside toolbar */
+.chips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+
+.chips .chip {
+  padding: 5px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.chips .chip[aria-pressed="true"] {
+  border-color: #b9cfe9;
+  background: var(--accent-soft);
+  color: #0b4ea2;
+}
+
+.mode-toggle {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  overflow: hidden;
+}
+
+.mode-toggle button {
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 0;
+  background: var(--surface);
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mode-toggle button.active {
+  background: var(--accent-soft);
+  color: #0b4ea2;
+}
+
+/* ---------- table shell ---------- */
+.tablewrap {
+  position: relative;
+  overflow: auto;
+  max-height: 74vh;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+table.grid {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+table.grid th,
+table.grid td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+
+table.grid thead th {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: var(--surface-2);
+  border-bottom: 2px solid var(--line);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .4px;
+  text-transform: uppercase;
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+}
+
+table.grid thead th:hover {
+  background: #eef2f8;
+  color: var(--ink);
+}
+
+table.grid thead th.sorted .arrow {
+  color: var(--accent);
+  opacity: 1;
+}
+
+table.grid th .arrow {
+  margin-left: 3px;
+  font-size: 9px;
+  opacity: .45;
+}
+
+table.grid tbody tr:hover td {
+  background: #f8fafd;
+}
+
+table.grid td.num,
+table.grid th.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* первый столбец липкий */
+table.grid th.col-name,
+table.grid td.col-name {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: var(--surface);
+  border-right: 1px solid var(--line);
+}
+
+table.grid thead th.col-name {
+  z-index: 5;
+  background: var(--surface-2);
+}
+
+table.grid tbody tr:hover td.col-name {
+  background: #f8fafd;
+}
+
+table.grid td.col-name .row-name {
+  font-weight: 650;
+}
+
+/* референсные строки */
+table.grid tbody tr.is-ref td {
+  background: #fafbfd;
+}
+
+table.grid tbody tr.is-ref td.col-name {
+  background: #f7f9fc;
+  box-shadow: inset 3px 0 0 #d7dfea;
+}
+
+table.grid tbody tr.is-ref:hover td {
+  background: #f4f7fb;
+}
+
+/* закреплённые строки */
+table.grid tbody tr.is-pinned td {
+  background: #fffdf2;
+}
+
+table.grid tbody tr.is-pinned td.col-name {
+  background: #fffbe8;
+  box-shadow: inset 3px 0 0 #e0c46a;
+}
+
+table.grid tbody tr.is-pinned:hover td {
+  background: #fff9e0;
+}
+
+/* группы */
+table.grid tbody tr.group-row td {
+  background: #eff3f8;
+  color: #3d4b5e;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: .4px;
+  text-transform: uppercase;
+  border-top: 2px solid var(--line-strong);
+}
+
+/* пин */
+.pin-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  margin-right: 6px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: #b3bccb;
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+  vertical-align: 1px;
+}
+
+.pin-btn:hover {
+  color: var(--ink);
+  background: #eef2f7;
+}
+
+.pin-btn[aria-pressed="true"] {
+  color: #8a6d00;
+  border-color: #e6d79a;
+  background: #fff7d6;
+}
+
+/* help «?» */
+.help-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  margin-left: 4px;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: help;
+  vertical-align: 1px;
+}
+
+.help-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* цветовые классы значений */
+.c-best { background: var(--best-bg) !important; color: var(--best-fg); font-weight: 650; }
+.c-good { background: var(--good-bg) !important; color: var(--good-fg); }
+.c-mid  { background: var(--mid-bg) !important; color: var(--mid-fg); }
+.c-weak { background: var(--weak-bg) !important; color: var(--weak-fg); }
+.c-bad  { background: var(--bad-bg) !important; color: var(--bad-fg); }
+.c-na   { background: var(--na-bg) !important; color: var(--na-fg); }
+
+.estimate-mark {
+  margin-left: 2px;
+  font-size: 10px;
+  color: inherit;
+  opacity: .8;
+}
+
+@media print {
+  .toolbar,
+  .tabs,
+  .subview-switch {
+    display: none !important;
+  }
+
+  .tablewrap {
+    max-height: none;
+    overflow: visible;
+    border: 0;
+  }
+
+  .panel {
+    display: block !important;
+    break-inside: avoid;
+  }
+
+  body {
+    background: #fff;
+    padding: 0;
+  }
+}

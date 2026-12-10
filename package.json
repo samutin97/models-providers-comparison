@@ -1,0 +1,10 @@
+{
+  "name": "models-providers-comparison",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Сравнение моделей, провайдеров и цен подписки OpenCode Go",
+  "scripts": {
+    "build": "node build.mjs"
+  }
+}

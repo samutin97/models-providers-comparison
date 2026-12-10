@@ -1,0 +1,1969 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenCode Go и Go Plus: модели, провайдеры, цены и бенчмарки</title>
+<style>
+/* ==== styles/tokens.css ==== */
+:root {
+  --bg: #f5f7fa;
+  --surface: #ffffff;
+  --surface-2: #f9fafc;
+  --ink: #151a21;
+  --muted: #5d6878;
+  --line: #e2e7ee;
+  --line-strong: #cfd7e3;
+  --accent: #0b62d6;
+  --accent-soft: #e8f0fd;
+
+  --best-bg: #c2efcf;
+  --best-fg: #0c5130;
+  --good-bg: #e2f5e7;
+  --good-fg: #146c2e;
+  --mid-bg: #fdf1c7;
+  --mid-fg: #7a5b00;
+  --weak-bg: #ffe1c9;
+  --weak-fg: #8a3b00;
+  --bad-bg: #ffd5d5;
+  --bad-fg: #8b1a1a;
+  --na-bg: #f0f2f5;
+  --na-fg: #a2a9b4;
+
+  --tone-warn-bg: #ffefd3;
+  --tone-warn-fg: #8a5a00;
+  --tone-warn2-bg: #ffe9cf;
+  --tone-warn2-fg: #8a4b00;
+  --tone-danger-bg: #ffdcdc;
+  --tone-danger-fg: #8b1a1a;
+  --tone-danger2-bg: #ffd2d2;
+  --tone-danger2-fg: #7a1010;
+  --tone-muted-bg: #eceff4;
+  --tone-muted-fg: #4a5666;
+  --tone-info-bg: #e0ecff;
+  --tone-info-fg: #0b4ea2;
+  --tone-ok-bg: #dff3e4;
+  --tone-ok-fg: #146c2e;
+
+  --radius-card: 12px;
+  --radius-control: 8px;
+  --gap: 12px;
+  --shadow-card: 0 1px 2px rgba(16, 24, 40, .04);
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "Cascadia Mono", Consolas, "SF Mono", Menlo, monospace;
+
+  --z-sticky-head: 40;
+  --z-tooltip: 100;
+}
+
+/* ==== styles/base.css ==== */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  padding: 0 0 80px;
+  background: var(--bg);
+  color: var(--ink);
+  font: 14.5px/1.55 var(--font);
+}
+
+h1,
+h2,
+h3,
+h4 {
+  margin: 0;
+  font-weight: 700;
+  letter-spacing: -0.2px;
+}
+
+p {
+  margin: 8px 0;
+}
+
+ul {
+  margin: 8px 0 8px 20px;
+  padding: 0;
+}
+
+li {
+  margin: 5px 0;
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: #eaeef4;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+}
+
+.small {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.wrap {
+  max-width: 1640px;
+  margin: 0 auto;
+  padding: 0 18px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* ==== styles/layout.css ==== */
+.page-head {
+  padding: 30px 18px 14px;
+}
+
+.page-head h1 {
+  font-size: 27px;
+  line-height: 1.18;
+  letter-spacing: -0.5px;
+}
+
+.page-sub {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+
+/* ---------- tabs ---------- */
+.tabs {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky-head);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 8px 18px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+  background: rgba(245, 247, 250, .94);
+  backdrop-filter: blur(8px);
+}
+
+.tabs button {
+  padding: 8px 14px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .12s, color .12s;
+}
+
+.tabs button:hover {
+  background: #eaeef4;
+  color: var(--ink);
+}
+
+.tabs button.active {
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 3px rgba(16, 24, 40, .07);
+}
+
+.panel {
+  display: none;
+}
+
+.panel.active {
+  display: block;
+}
+
+/* ---------- sub-view switch ---------- */
+.subview-switch {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  margin: 16px 0 4px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+
+.subview-switch button {
+  padding: 7px 14px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.subview-switch button.active {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, .08);
+}
+
+.subview {
+  display: none;
+}
+
+.subview.active {
+  display: block;
+}
+
+/* ---------- cards ---------- */
+.card {
+  margin: 12px 0;
+  padding: 15px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+.card > h2 {
+  margin-bottom: 8px;
+  font-size: 19px;
+}
+
+.card > h3 {
+  margin: 18px 0 6px;
+  font-size: 15px;
+}
+
+.note {
+  padding: 11px 14px;
+  border: 1px solid #f0e0b4;
+  border-radius: 10px;
+  background: #fff9e6;
+  font-size: 13px;
+}
+
+/* ---------- KPI ---------- */
+.kpis {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 12px 0;
+}
+
+.kpi {
+  flex: 1 1 170px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.kpi .kpi-label {
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: .5px;
+  text-transform: uppercase;
+}
+
+.kpi .kpi-value {
+  font-size: 21px;
+  font-weight: 750;
+  letter-spacing: -0.6px;
+}
+
+.kpi .kpi-note {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+/* ---------- growth cards ---------- */
+.split {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+  margin: 12px 0;
+}
+
+.stat {
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.stat .stat-num {
+  font-size: 26px;
+  font-weight: 750;
+  letter-spacing: -1px;
+  line-height: 1.1;
+}
+
+.stat .stat-title {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.stat.zero {
+  border-color: #c9e9cf;
+  background: #f2fbf4;
+}
+
+.stat.zero .stat-num {
+  color: var(--best-fg);
+}
+
+.stat.eq {
+  border-color: #d6e3c0;
+  background: #f8fbef;
+}
+
+.stat.eq .stat-num {
+  color: #5d6b00;
+}
+
+.stat.low {
+  border-color: #f3d3b8;
+  background: #fff8f1;
+}
+
+.stat.low .stat-num {
+  color: var(--weak-fg);
+}
+
+.bar {
+  display: flex;
+  height: 26px;
+  margin: 10px 0 6px;
+  border-radius: 7px;
+  overflow: hidden;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.bar span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.bar .b0 { flex: 0 0 4%; background: #9bb0c9; }
+.bar .b1 { flex: 1 1 auto; background: #2f9e57; }
+.bar .b2 { flex: 0 0 19%; background: #d5a021; }
+.bar .b3 { flex: 0 0 21%; background: #d2691e; }
+
+/* ---------- legend ---------- */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin: 8px 0 4px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.legend .swatch {
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  margin-right: 5px;
+  border-radius: 4px;
+  vertical-align: -2px;
+}
+
+.legend-group {
+  margin: 14px 0;
+}
+
+.legend-group h4 {
+  margin-bottom: 6px;
+  font-size: 13px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: .4px;
+}
+
+/* ---------- verdicts ---------- */
+.verdict {
+  margin: 13px 0;
+  padding: 2px 0 2px 13px;
+  border-left: 3px solid #ccd5e0;
+}
+
+.verdict h4 {
+  margin-bottom: 3px;
+  font-size: 14px;
+}
+
+.verdict .verdict-body {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* ---------- misc ---------- */
+.section-title {
+  margin: 26px 0 8px;
+  font-size: 19px;
+}
+
+.stack > * + * {
+  margin-top: 10px;
+}
+
+@media (max-width: 900px) {
+  .page-head h1 {
+    font-size: 22px;
+  }
+
+  .page-head {
+    padding-top: 20px;
+  }
+}
+
+/* ==== styles/tables.css ==== */
+/* ---------- toolbar ---------- */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 10px 0 8px;
+}
+
+.toolbar input[type="search"],
+.toolbar select {
+  min-width: 150px;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  outline: none;
+}
+
+.toolbar input[type="search"]:focus,
+.toolbar select:focus {
+  border-color: #a9c2e6;
+  box-shadow: 0 0 0 3px rgba(11, 98, 214, .09);
+}
+
+.toolbar button {
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.toolbar button:hover {
+  background: #eef2f7;
+  color: var(--ink);
+}
+
+.toolbar .count {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+/* tag chips inside toolbar */
+.chips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+
+.chips .chip {
+  padding: 5px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.chips .chip[aria-pressed="true"] {
+  border-color: #b9cfe9;
+  background: var(--accent-soft);
+  color: #0b4ea2;
+}
+
+.mode-toggle {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  overflow: hidden;
+}
+
+.mode-toggle button {
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 0;
+  background: var(--surface);
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mode-toggle button.active {
+  background: var(--accent-soft);
+  color: #0b4ea2;
+}
+
+/* ---------- table shell ---------- */
+.tablewrap {
+  position: relative;
+  overflow: auto;
+  max-height: 74vh;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+table.grid {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+table.grid th,
+table.grid td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+
+table.grid thead th {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: var(--surface-2);
+  border-bottom: 2px solid var(--line);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .4px;
+  text-transform: uppercase;
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+}
+
+table.grid thead th:hover {
+  background: #eef2f8;
+  color: var(--ink);
+}
+
+table.grid thead th.sorted .arrow {
+  color: var(--accent);
+  opacity: 1;
+}
+
+table.grid th .arrow {
+  margin-left: 3px;
+  font-size: 9px;
+  opacity: .45;
+}
+
+table.grid tbody tr:hover td {
+  background: #f8fafd;
+}
+
+table.grid td.num,
+table.grid th.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* первый столбец липкий */
+table.grid th.col-name,
+table.grid td.col-name {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: var(--surface);
+  border-right: 1px solid var(--line);
+}
+
+table.grid thead th.col-name {
+  z-index: 5;
+  background: var(--surface-2);
+}
+
+table.grid tbody tr:hover td.col-name {
+  background: #f8fafd;
+}
+
+table.grid td.col-name .row-name {
+  font-weight: 650;
+}
+
+/* референсные строки */
+table.grid tbody tr.is-ref td {
+  background: #fafbfd;
+}
+
+table.grid tbody tr.is-ref td.col-name {
+  background: #f7f9fc;
+  box-shadow: inset 3px 0 0 #d7dfea;
+}
+
+table.grid tbody tr.is-ref:hover td {
+  background: #f4f7fb;
+}
+
+/* закреплённые строки */
+table.grid tbody tr.is-pinned td {
+  background: #fffdf2;
+}
+
+table.grid tbody tr.is-pinned td.col-name {
+  background: #fffbe8;
+  box-shadow: inset 3px 0 0 #e0c46a;
+}
+
+table.grid tbody tr.is-pinned:hover td {
+  background: #fff9e0;
+}
+
+/* группы */
+table.grid tbody tr.group-row td {
+  background: #eff3f8;
+  color: #3d4b5e;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: .4px;
+  text-transform: uppercase;
+  border-top: 2px solid var(--line-strong);
+}
+
+/* пин */
+.pin-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  margin-right: 6px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: #b3bccb;
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+  vertical-align: 1px;
+}
+
+.pin-btn:hover {
+  color: var(--ink);
+  background: #eef2f7;
+}
+
+.pin-btn[aria-pressed="true"] {
+  color: #8a6d00;
+  border-color: #e6d79a;
+  background: #fff7d6;
+}
+
+/* help «?» */
+.help-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  margin-left: 4px;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: help;
+  vertical-align: 1px;
+}
+
+.help-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* цветовые классы значений */
+.c-best { background: var(--best-bg) !important; color: var(--best-fg); font-weight: 650; }
+.c-good { background: var(--good-bg) !important; color: var(--good-fg); }
+.c-mid  { background: var(--mid-bg) !important; color: var(--mid-fg); }
+.c-weak { background: var(--weak-bg) !important; color: var(--weak-fg); }
+.c-bad  { background: var(--bad-bg) !important; color: var(--bad-fg); }
+.c-na   { background: var(--na-bg) !important; color: var(--na-fg); }
+
+.estimate-mark {
+  margin-left: 2px;
+  font-size: 10px;
+  color: inherit;
+  opacity: .8;
+}
+
+@media print {
+  .toolbar,
+  .tabs,
+  .subview-switch {
+    display: none !important;
+  }
+
+  .tablewrap {
+    max-height: none;
+    overflow: visible;
+    border: 0;
+  }
+
+  .panel {
+    display: block !important;
+    break-inside: avoid;
+  }
+
+  body {
+    background: #fff;
+    padding: 0;
+  }
+}
+
+/* ==== styles/tags.css ==== */
+/* ---------- бейджи тегов ---------- */
+.tag {
+  display: inline-block;
+  margin-left: 5px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--tone-muted-bg);
+  color: var(--tone-muted-fg);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.5;
+  vertical-align: 1px;
+  white-space: nowrap;
+}
+
+.tag[data-tone="warn"] { background: var(--tone-warn-bg); color: var(--tone-warn-fg); }
+.tag[data-tone="warn2"] { background: var(--tone-warn2-bg); color: var(--tone-warn2-fg); }
+.tag[data-tone="danger"] { background: var(--tone-danger-bg); color: var(--tone-danger-fg); }
+.tag[data-tone="danger2"] { background: var(--tone-danger2-bg); color: var(--tone-danger2-fg); }
+.tag[data-tone="muted"] { background: var(--tone-muted-bg); color: var(--tone-muted-fg); }
+.tag[data-tone="info"] { background: var(--tone-info-bg); color: var(--tone-info-fg); }
+.tag[data-tone="ok"] { background: var(--tone-ok-bg); color: var(--tone-ok-fg); }
+
+.tag.has-tip {
+  cursor: help;
+  border-bottom: 1px dotted currentColor;
+}
+
+/* ---------- retention ---------- */
+.tag-retention {
+  margin-left: 5px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.tag-retention[data-retention="0d"] { background: var(--tone-ok-bg); color: var(--tone-ok-fg); }
+.tag-retention[data-retention="30d"] { background: var(--tone-warn-bg); color: var(--tone-warn-fg); }
+.tag-retention[data-retention="55d"] { background: var(--tone-warn2-bg); color: var(--tone-warn2-fg); }
+.tag-retention[data-retention="nzdr"] { background: var(--tone-danger2-bg); color: var(--tone-danger2-fg); }
+
+.ref-mark {
+  margin-left: 5px;
+  color: #94a1b5;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .3px;
+}
+
+/* ==== styles/tooltips.css ==== */
+.tt {
+  position: fixed;
+  z-index: var(--z-tooltip);
+  max-width: 340px;
+  padding: 10px 12px;
+  border: 1px solid #dfe5ee;
+  border-radius: 10px;
+  background: #ffffff;
+  box-shadow: 0 8px 24px rgba(16, 24, 40, .14);
+  color: var(--ink);
+  font-size: 12.5px;
+  line-height: 1.5;
+  white-space: normal;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-2px);
+  transition: opacity .1s ease;
+}
+
+.tt.is-open {
+  opacity: 1;
+}
+
+.tt .tt-title {
+  margin-bottom: 4px;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.tt .tt-body {
+  margin: 3px 0;
+}
+
+.tt ul {
+  margin: 4px 0 0 16px;
+  padding: 0;
+}
+
+.tt li {
+  margin: 2px 0;
+}
+
+.tt .tt-link {
+  display: inline-block;
+  margin-top: 6px;
+  font-size: 12px;
+}
+
+@media print {
+  .tt {
+    display: none !important;
+  }
+}
+
+</style>
+</head>
+<body>
+
+<div class="wrap page-head">
+  <h1>OpenCode Go и Go Plus: модели, провайдеры, цены и бенчмарки</h1>
+  <p class="page-sub">Срез на 10 декабря 2026 · 31 модель подписки и модели вендоров для сравнения</p>
+</div>
+
+<nav class="tabs wrap" id="tabs" role="tablist">
+  <button type="button" data-tab="econ" class="active" role="tab">1 · Экономика</button>
+  <button type="button" data-tab="bench" role="tab">2 · Бенчмарки</button>
+  <button type="button" data-tab="profile" role="tab">3 · Профили моделей</button>
+  <button type="button" data-tab="verdicts" role="tab">4 · Выводы</button>
+  <button type="button" data-tab="method" role="tab">5 · Методология</button>
+</nav>
+
+<main class="wrap">
+
+  <section class="panel active" id="panel-econ" role="tabpanel">
+    <div id="econ-kpis"></div>
+    <div id="econ-growth"></div>
+
+    <div class="subview-switch" id="econ-switch" role="tablist">
+      <button type="button" class="active" data-view="limits">Лимиты и плечо</button>
+      <button type="button" data-view="prices">Цены по провайдерам</button>
+    </div>
+
+    <div class="subview active" id="econ-view-limits">
+      <div id="econ-limits"></div>
+    </div>
+    <div class="subview" id="econ-view-prices">
+      <div id="econ-prices"></div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-bench" role="tabpanel">
+    <div id="bench-intro"></div>
+    <div id="bench-table"></div>
+  </section>
+
+  <section class="panel" id="panel-profile" role="tabpanel">
+    <div id="profile-root"></div>
+  </section>
+
+  <section class="panel" id="panel-verdicts" role="tabpanel">
+    <div id="verdicts-root"></div>
+  </section>
+
+  <section class="panel" id="panel-method" role="tabpanel">
+    <div id="method-root"></div>
+  </section>
+
+</main>
+
+<script>
+/* ==== core/dom.js ==== */
+(function (APP) {
+  'use strict';
+
+  var ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+
+  function esc(value) {
+    if (value === null || value === undefined) return '';
+    return String(value).replace(/[&<>"']/g, function (ch) {
+      return ESC[ch];
+    });
+  }
+
+  function el(tag, attrs, children) {
+    var node = document.createElement(tag);
+    if (attrs) {
+      Object.keys(attrs).forEach(function (key) {
+        if (key === 'text') node.textContent = attrs[key];
+        else if (key === 'html') node.innerHTML = attrs[key];
+        else if (key === 'class') node.className = attrs[key];
+        else node.setAttribute(key, attrs[key]);
+      });
+    }
+    if (children) {
+      children.forEach(function (child) {
+        if (child) node.appendChild(child);
+      });
+    }
+    return node;
+  }
+
+  function isNil(value) {
+    return value === null || value === undefined || value === '';
+  }
+
+  function num(value, digits) {
+    if (isNil(value)) return '—';
+    var d = digits === undefined ? 1 : digits;
+    return Number(value).toFixed(d);
+  }
+
+  function int(value) {
+    if (isNil(value)) return '—';
+    var n = Number(value);
+    if (n >= 100) return Math.round(n).toLocaleString('ru-RU');
+    return (Math.round(n * 10) / 10).toLocaleString('ru-RU');
+  }
+
+  function money(value) {
+    if (isNil(value)) return '—';
+    var n = Number(value);
+    return '$' + (Number.isInteger(n) ? n : n);
+  }
+
+  function ratio(value) {
+    if (isNil(value)) return '—';
+    var n = Number(value);
+    var rounded = Math.abs(n - Math.round(n)) < 0.02 ? Math.round(n) : Math.round(n * 100) / 100;
+    return '×' + rounded + ' (+' + Math.round((rounded - 1) * 100) + '%)';
+  }
+
+  function pct(value) {
+    if (isNil(value)) return '—';
+    return Math.round(Number(value) * 100) + '%';
+  }
+
+  function index(list, key) {
+    var map = Object.create(null);
+    list.forEach(function (item) {
+      map[item[key]] = item;
+    });
+    return map;
+  }
+
+  APP.modules = APP.modules || [];
+
+  APP.dom = {
+    esc: esc,
+    el: el,
+    isNil: isNil,
+    num: num,
+    int: int,
+    money: money,
+    ratio: ratio,
+    pct: pct,
+    index: index
+  };
+})(window.APP = window.APP || {});
+
+</script>
+<script>
+/* ==== core/tooltip.js ==== */
+(function (APP) {
+  'use strict';
+
+  var node = null;
+  var openFor = null;
+  var timer = null;
+  var seq = 0;
+  var DELAY = 120;
+  var GAP = 8;
+  var MARGIN = 12;
+
+  function ensure() {
+    if (node) return node;
+    node = document.createElement('div');
+    node.className = 'tt';
+    node.setAttribute('role', 'tooltip');
+    document.body.appendChild(node);
+    return node;
+  }
+
+  function build(content) {
+    var box = document.createDocumentFragment();
+
+    if (content.title) {
+      var title = document.createElement('div');
+      title.className = 'tt-title';
+      title.textContent = content.title;
+      box.appendChild(title);
+    }
+
+    var body = content.body;
+    if (body) {
+      var lines = Array.isArray(body) ? body : [body];
+      lines.forEach(function (line) {
+        var p = document.createElement('p');
+        p.className = 'tt-body';
+        p.textContent = line;
+        box.appendChild(p);
+      });
+    }
+
+    if (content.list && content.list.length) {
+      var ul = document.createElement('ul');
+      content.list.forEach(function (item) {
+        var li = document.createElement('li');
+        li.textContent = item;
+        ul.appendChild(li);
+      });
+      box.appendChild(ul);
+    }
+
+    if (content.link) {
+      var link = document.createElement('a');
+      link.className = 'tt-link';
+      link.href = content.link.href;
+      link.target = '_blank';
+      link.rel = 'noopener';
+      link.textContent = content.link.label || content.link.href;
+      box.appendChild(link);
+    }
+
+    return box;
+  }
+
+  function place(anchor) {
+    var rect = anchor.getBoundingClientRect();
+    var width = node.offsetWidth;
+    var height = node.offsetHeight;
+
+    var left = rect.left + rect.width / 2 - width / 2;
+    left = Math.max(MARGIN, Math.min(left, window.innerWidth - width - MARGIN));
+
+    var top = rect.bottom + GAP;
+    if (top + height > window.innerHeight - MARGIN) {
+      top = rect.top - height - GAP;
+    }
+    if (top < MARGIN) top = MARGIN;
+
+    node.style.left = Math.round(left) + 'px';
+    node.style.top = Math.round(top) + 'px';
+  }
+
+  function show(anchor, content) {
+    var box = ensure();
+    box.textContent = '';
+    box.appendChild(build(content));
+    box.style.visibility = 'hidden';
+    box.classList.add('is-open');
+    place(anchor);
+    box.style.visibility = '';
+    openFor = anchor;
+  }
+
+  function hide() {
+    if (timer) {
+      clearTimeout(timer);
+      timer = null;
+    }
+    if (!node) return;
+    node.classList.remove('is-open');
+    openFor = null;
+  }
+
+  function attach(anchor, content) {
+    if (!anchor || !content) return;
+
+    seq += 1;
+    var id = 'tt-' + seq;
+    node = ensure();
+    anchor.setAttribute('aria-describedby', id);
+
+    anchor.addEventListener('mouseenter', function () {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(function () {
+        show(anchor, content);
+      }, DELAY);
+    });
+
+    anchor.addEventListener('mouseleave', hide);
+    anchor.addEventListener('blur', hide);
+    anchor.addEventListener('focus', function () {
+      show(anchor, content);
+    });
+
+    anchor.addEventListener('click', function (event) {
+      event.stopPropagation();
+      if (openFor === anchor) hide();
+      else show(anchor, content);
+    });
+  }
+
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') hide();
+  });
+
+  document.addEventListener('scroll', hide, true);
+  window.addEventListener('resize', hide);
+
+  APP.tooltip = {
+    attach: attach,
+    hide: hide
+  };
+})(window.APP = window.APP || {});
+
+</script>
+<script>
+/* ==== core/table.js ==== */
+(function (APP) {
+  'use strict';
+
+  var registry = Object.create(null);
+
+  function compareValues(a, b, type) {
+    var aNil = a === null || a === undefined || a === '';
+    var bNil = b === null || b === undefined || b === '';
+    if (aNil && bNil) return 0;
+    if (aNil) return 1;
+    if (bNil) return -1;
+    if (type === 'text') return String(a).localeCompare(String(b), 'ru');
+    return Number(a) - Number(b);
+  }
+
+  function Table(cfg) {
+    this.cfg = cfg;
+    this.root = typeof cfg.root === 'string' ? document.getElementById(cfg.root) : cfg.root;
+    this.rows = (cfg.data || []).slice();
+    this.byId = Object.create(null);
+    this.rows.forEach(function (row) {
+      this.byId[row.id] = row;
+    }, this);
+
+    this.state = {
+      sortKey: null,
+      dir: 1,
+      q: '',
+      vendor: '',
+      tags: [],
+      tagMode: 'or',
+      training: '',
+      retention: '',
+      policy: '',
+      pinned: []
+    };
+
+    this.tbody = null;
+    this.thead = null;
+    this.build();
+    this.render();
+  }
+
+  Table.prototype.build = function () {
+    var wrap = document.createElement('div');
+    wrap.className = 'tablewrap';
+
+    var table = document.createElement('table');
+    table.className = 'grid';
+
+    var thead = document.createElement('thead');
+    var tr = document.createElement('tr');
+
+    this.cfg.columns.forEach(function (col) {
+      var th = document.createElement('th');
+      th.dataset.key = col.key;
+      if (col.type === 'num') th.className = 'num';
+      if (col.name) th.className = 'col-name';
+      if (col.title) th.title = col.title;
+
+      var label = document.createElement('span');
+      label.textContent = col.label;
+      th.appendChild(label);
+
+      if (col.bench && APP.bench && APP.bench[col.bench]) {
+        var help = document.createElement('button');
+        help.type = 'button';
+        help.className = 'help-btn';
+        help.textContent = '?';
+        help.setAttribute('aria-label', 'О бенчмарке ' + col.label);
+        th.appendChild(help);
+        APP.tooltip.attach(help, APP.bench[col.bench].tip);
+      }
+
+      var arrow = document.createElement('span');
+      arrow.className = 'arrow';
+      arrow.textContent = '▲▼';
+      th.appendChild(arrow);
+
+      th.addEventListener('click', function () {
+        this.sortBy(col.key, th);
+      }.bind(this));
+
+      tr.appendChild(th);
+    }, this);
+
+    thead.appendChild(tr);
+    table.appendChild(thead);
+
+    this.tbody = document.createElement('tbody');
+    table.appendChild(this.tbody);
+
+    wrap.appendChild(table);
+    this.table = table;
+    this.thead = thead;
+    this.root.appendChild(wrap);
+  };
+
+  Table.prototype.sortBy = function (key, th) {
+    if (this.state.sortKey === key) {
+      this.state.dir = -this.state.dir;
+    } else {
+      this.state.sortKey = key;
+      var col = this.column(key);
+      this.state.dir = col && col.type === 'text' ? 1 : -1;
+    }
+    Array.prototype.forEach.call(this.thead.querySelectorAll('th'), function (cell) {
+      var sorted = cell === th;
+      cell.classList.toggle('sorted', sorted);
+      cell.querySelector('.arrow').textContent = sorted
+        ? (this.state.dir === 1 ? '▲' : '▼')
+        : '▲▼';
+    }, this);
+    this.render();
+  };
+
+  Table.prototype.column = function (key) {
+    var found = null;
+    this.cfg.columns.forEach(function (col) {
+      if (col.key === key) found = col;
+    });
+    return found;
+  };
+
+  Table.prototype.comparator = function () {
+    var key = this.state.sortKey;
+    if (!key) return null;
+    var col = this.column(key);
+    var type = col && col.type;
+    var dir = this.state.dir;
+    var sort = col && col.sort;
+
+    return function (a, b) {
+      var va = sort ? sort(a) : a[key];
+      var vb = sort ? sort(b) : b[key];
+      return compareValues(va, vb, type) * dir;
+    };
+  };
+
+  Table.prototype.match = function (row) {
+    var st = this.state;
+
+    if (st.q) {
+      var hay = (row.name + ' ' + (row.vendorName || '') + ' ' + (row.use || '') + ' ' + (row.id || '')).toLowerCase();
+      if (hay.indexOf(st.q) === -1) return false;
+    }
+
+    if (st.vendor && row.vendor !== st.vendor) return false;
+
+    if (st.training) {
+      var training = row.policies ? !!row.policies.training : false;
+      if (st.training === 'yes' && !training) return false;
+      if (st.training === 'no' && training) return false;
+    }
+
+    if (st.retention && (!row.policies || row.policies.retention !== st.retention)) return false;
+    if (st.policy && (!row.policies || row.policies.providerPolicy !== st.policy)) return false;
+
+    if (st.tags.length) {
+      var tags = APP.tagIds ? APP.tagIds(row) : [];
+      var hit = st.tagMode === 'and'
+        ? st.tags.every(function (tag) { return tags.indexOf(tag) !== -1; })
+        : st.tags.some(function (tag) { return tags.indexOf(tag) !== -1; });
+      if (!hit) return false;
+    }
+
+    return true;
+  };
+
+  Table.prototype.compute = function () {
+    var st = this.state;
+    var cmp = this.comparator();
+    var filtered = this.rows.filter(this.match, this);
+    var pinned = [];
+    var rest = [];
+
+    filtered.forEach(function (row) {
+      if (st.pinned.indexOf(row.id) !== -1) pinned.push(row);
+      else rest.push(row);
+    });
+
+    pinned.sort(function (a, b) {
+      return st.pinned.indexOf(a.id) - st.pinned.indexOf(b.id);
+    });
+
+    if (cmp) rest.sort(cmp);
+
+    var out = pinned.map(function (row) {
+      return { type: 'row', row: row, pinned: true };
+    });
+
+    if (this.cfg.groups) {
+      var groups = this.cfg.groups;
+      groups.order.forEach(function (groupKey) {
+        var part = rest.filter(function (row) {
+          return groups.key(row) === groupKey;
+        });
+        if (!part.length) return;
+        out.push({ type: 'group', label: groups.label(groupKey), count: part.length });
+        part.forEach(function (row) {
+          out.push({ type: 'row', row: row });
+        });
+      });
+      var known = groups.order;
+      var others = rest.filter(function (row) {
+        return known.indexOf(groups.key(row)) === -1;
+      });
+      if (others.length) {
+        out.push({ type: 'group', label: groups.otherLabel || 'Прочее', count: others.length });
+        others.forEach(function (row) {
+          out.push({ type: 'row', row: row });
+        });
+      }
+    } else {
+      rest.forEach(function (row) {
+        out.push({ type: 'row', row: row });
+      });
+    }
+
+    return out;
+  };
+
+  Table.prototype.render = function () {
+    var items = this.compute();
+    var columns = this.cfg.columns;
+    var self = this;
+    var html = [];
+
+    items.forEach(function (item) {
+      if (item.type === 'group') {
+        html.push(
+          '<tr class="group-row"><td colspan="' + columns.length + '">' +
+          APP.dom.esc(item.label) + ' · ' + item.count +
+          '</td></tr>'
+        );
+        return;
+      }
+
+      var row = item.row;
+      var classes = [];
+      if (row.ref) classes.push('is-ref');
+      if (item.pinned) classes.push('is-pinned');
+      if (self.cfg.rowClass) {
+        var extra = self.cfg.rowClass(row);
+        if (extra) classes.push(extra);
+      }
+
+      var cells = columns.map(function (col) {
+        if (col.name) {
+          return '<td class="col-name">' + self.nameCell(row, item.pinned) + '</td>';
+        }
+        var cell = col.cell ? col.cell(row) : { text: row[col.key] };
+        if (typeof cell === 'string') cell = { text: cell };
+        var cls = 'num' === col.type ? 'num ' : '';
+        cls += cell.cls || '';
+        return '<td class="' + cls.trim() + '">' + (cell.html || APP.dom.esc(cell.text)) + '</td>';
+      });
+
+      html.push(
+        '<tr data-id="' + APP.dom.esc(row.id) + '"' +
+        (classes.length ? ' class="' + classes.join(' ') + '"' : '') + '>' +
+        cells.join('') + '</tr>'
+      );
+    });
+
+    this.tbody.innerHTML = html.join('');
+    this.bindPins();
+
+    if (this.cfg.counterId) {
+      var counter = document.getElementById(this.cfg.counterId);
+      if (counter) {
+        var visible = items.filter(function (item) { return item.type === 'row'; }).length;
+        counter.textContent = visible + ' из ' + this.rows.length;
+      }
+    }
+  };
+
+  Table.prototype.bindPins = function () {
+    var self = this;
+    Array.prototype.forEach.call(this.tbody.querySelectorAll('.pin-btn'), function (btn) {
+      btn.addEventListener('click', function (event) {
+        event.stopPropagation();
+        self.togglePin(btn.dataset.id);
+      });
+    });
+  };
+
+  Table.prototype.nameCell = function (row, pinned) {
+    var tags = APP.tagsHtml ? APP.tagsHtml(row) : '';
+    var name = APP.dom.esc(row.name);
+    var ref = row.ref ? '<span class="ref-mark">ref</span>' : '';
+    return '<button type="button" class="pin-btn" data-id="' + APP.dom.esc(row.id) + '" ' +
+      'aria-pressed="' + (pinned ? 'true' : 'false') + '" ' +
+      'aria-label="Закрепить строку">↑</button>' +
+      '<span class="row-name">' + name + '</span>' + ref + tags;
+  };
+
+  Table.prototype.togglePin = function (id) {
+    var index = this.state.pinned.indexOf(id);
+    if (index === -1) this.state.pinned.push(id);
+    else this.state.pinned.splice(index, 1);
+    this.render();
+  };
+
+  Table.prototype.setFilter = function (key, value) {
+    this.state[key] = value;
+    this.render();
+  };
+
+  Table.prototype.toggleTag = function (id) {
+    var index = this.state.tags.indexOf(id);
+    if (index === -1) this.state.tags.push(id);
+    else this.state.tags.splice(index, 1);
+    this.render();
+  };
+
+  Table.prototype.setTagMode = function (mode) {
+    this.state.tagMode = mode;
+    this.render();
+  };
+
+  Table.prototype.setData = function (rows) {
+    this.rows = rows.slice();
+    this.byId = Object.create(null);
+    this.rows.forEach(function (row) {
+      this.byId[row.id] = row;
+    }, this);
+    this.render();
+  };
+
+  Table.prototype.reset = function () {
+    this.state.q = '';
+    this.state.vendor = '';
+    this.state.tags = [];
+    this.state.tagMode = 'or';
+    this.state.training = '';
+    this.state.retention = '';
+    this.state.policy = '';
+    this.state.pinned = [];
+    this.state.sortKey = null;
+    this.state.dir = 1;
+    Array.prototype.forEach.call(this.thead.querySelectorAll('th'), function (cell) {
+      cell.classList.remove('sorted');
+      cell.querySelector('.arrow').textContent = '▲▼';
+    });
+    this.render();
+  };
+
+  APP.table = {
+    create: function (cfg) {
+      var instance = new Table(cfg);
+      registry[cfg.id] = instance;
+      return instance;
+    },
+    get: function (id) {
+      return registry[id];
+    }
+  };
+})(window.APP = window.APP || {});
+
+</script>
+<script>
+/* ==== core/legend.js ==== */
+(function (APP) {
+  'use strict';
+
+  function swatch(cls, label, bgVar) {
+    return '<span><span class="swatch" style="background:var(' + bgVar + ')"></span>' + label + '</span>';
+  }
+
+  function values() {
+    return '<div class="legend">' +
+      swatch('best', 'сильно', '--best-bg') +
+      swatch('good', 'хорошо', '--good-bg') +
+      swatch('mid', 'средне', '--mid-bg') +
+      swatch('weak', 'слабо', '--weak-bg') +
+      swatch('bad', 'плохо', '--bad-bg') +
+      swatch('na', 'нет данных', '--na-bg') +
+      '</div>';
+  }
+
+  function tags() {
+    if (!APP.tags) return '';
+    var items = Object.keys(APP.tags).map(function (id) {
+      var tag = APP.tags[id];
+      return '<span><span class="tag" data-tone="' + tag.tone + '">' + tag.label + '</span></span>';
+    });
+    return '<div class="legend">' + items.join('') + '</div>';
+  }
+
+  function retention() {
+    if (!APP.retention) return '';
+    var items = Object.keys(APP.retention).map(function (key) {
+      var item = APP.retention[key];
+      return '<span><span class="tag-retention" data-retention="' + key + '">' + item.label + '</span></span>';
+    });
+    return '<div class="legend">' + items.join('') + '</div>';
+  }
+
+  function markers() {
+    return '<div class="legend">' +
+      '<span><b>*</b> — оценка или калибровка, а не прямой замер</span>' +
+      '<span><b>—</b> — прогона нет</span>' +
+      '<span><b>н/п</b> — вендор не публикует</span>' +
+      '<span><b>↑</b> — закрепить строку наверху</span>' +
+      '</div>';
+  }
+
+  function compact() {
+    return '<div class="legend">' +
+      swatch('best', 'сильно', '--best-bg') +
+      swatch('good', 'хорошо', '--good-bg') +
+      swatch('mid', 'средне', '--mid-bg') +
+      swatch('weak', 'слабо', '--weak-bg') +
+      swatch('bad', 'плохо', '--bad-bg') +
+      swatch('na', 'нет данных', '--na-bg') +
+      '<span>Клик по заголовку — сортировка, <b>?</b> — пояснение замера.</span>' +
+      '</div>';
+  }
+
+  APP.legend = {
+    values: values,
+    tags: tags,
+    retention: retention,
+    markers: markers,
+    compact: compact
+  };
+})(window.APP = window.APP || {});
+
+</script>
+<script>
+/* ==== data/vendors.js ==== */
+(function (APP) {
+  'use strict';
+  // data: vendors -- filled by its package.
+})(window.APP = window.APP || {});
+
+</script>
+<script>
+/* ==== data/providers.js ==== */
+(function (APP) {
+  'use strict';
+  // data: providers -- filled by its package.
+})(window.APP = window.APP || {});
+
+</script>
+<script>
+/* ==== data/tags.js ==== */
+(function (APP) {
+  'use strict';
+  // data: tags -- filled by its package.
+})(window.APP = window.APP || {});
+
+</script>
+<script>
+/* ==== data/models.js ==== */
+(function (APP) {
+  'use strict';
+  // data: models -- filled by its package.
+})(window.APP = window.APP || {});
+
+</script>
+<script>
+/* ==== data/benchmarks.js ==== */
+(function (APP) {
+  'use strict';
+  // data: benchmarks -- filled by its package.
+})(window.APP = window.APP || {});
+
+</script>
+<script>
+/* ==== data/prices.js ==== */
+(function (APP) {
+  'use strict';
+  // data: prices -- filled by its package.
+})(window.APP = window.APP || {});
+
+</script>
+<script>
+/* ==== data/content.js ==== */
+(function (APP) {
+  'use strict';
+  // data: content -- filled by its package.
+})(window.APP = window.APP || {});
+
+</script>
+<script>
+/* ==== data/vendors/moonshot.js ==== */
+(function (APP) {
+  'use strict';
+  // vendor data: moonshot -- filled by its package.
+})(window.APP = window.APP || {});
+
+</script>
+<script>
+/* ==== data/vendors/google.js ==== */
+(function (APP) {
+  'use strict';
+  // vendor data: google -- filled by its package.
+})(window.APP = window.APP || {});
+
+</script>
+<script>
+/* ==== data/vendors/alibaba.js ==== */
+(function (APP) {
+  'use strict';
+  // vendor data: alibaba -- filled by its package.
+})(window.APP = window.APP || {});
+
+</script>
+<script>
+/* ==== data/vendors/openai.js ==== */
+(function (APP) {
+  'use strict';
+  // vendor data: openai -- filled by its package.
+})(window.APP = window.APP || {});
+
+</script>
+<script>
+/* ==== data/vendors/anthropic.js ==== */
+(function (APP) {
+  'use strict';
+  // vendor data: anthropic -- filled by its package.
+})(window.APP = window.APP || {});
+
+</script>
+<script>
+/* ==== data/vendors/zai.js ==== */
+(function (APP) {
+  'use strict';
+  // vendor data: zai -- filled by its package.
+})(window.APP = window.APP || {});
+
+</script>
+<script>
+/* ==== data/vendors/minimax.js ==== */
+(function (APP) {
+  'use strict';
+  // vendor data: minimax -- filled by its package.
+})(window.APP = window.APP || {});
+
+</script>
+<script>
+/* ==== data/vendors/deepseek.js ==== */
+(function (APP) {
+  'use strict';
+  // vendor data: deepseek -- filled by its package.
+})(window.APP = window.APP || {});
+
+</script>
+<script>
+/* ==== data/vendors/xai.js ==== */
+(function (APP) {
+  'use strict';
+  // vendor data: xai -- filled by its package.
+})(window.APP = window.APP || {});
+
+</script>
+<script>
+/* ==== data/vendors/meta.js ==== */
+(function (APP) {
+  'use strict';
+  // vendor data: meta -- filled by its package.
+})(window.APP = window.APP || {});
+
+</script>
+<script>
+/* ==== data/vendors/xiaomi.js ==== */
+(function (APP) {
+  'use strict';
+  // vendor data: xiaomi -- filled by its package.
+})(window.APP = window.APP || {});
+
+</script>
+<script>
+/* ==== data/vendors/tencent.js ==== */
+(function (APP) {
+  'use strict';
+  // vendor data: tencent -- filled by its package.
+})(window.APP = window.APP || {});
+
+</script>
+<script>
+/* ==== data/vendors/stepfun.js ==== */
+(function (APP) {
+  'use strict';
+  // vendor data: stepfun -- filled by its package.
+})(window.APP = window.APP || {});
+
+</script>
+<script>
+/* ==== data/vendors/meituan.js ==== */
+(function (APP) {
+  'use strict';
+  // vendor data: meituan -- filled by its package.
+})(window.APP = window.APP || {});
+
+</script>
+<script>
+/* ==== data/vendors/reflection.js ==== */
+(function (APP) {
+  'use strict';
+  // vendor data: reflection -- filled by its package.
+})(window.APP = window.APP || {});
+
+</script>
+<script>
+/* ==== data/vendors/subq.js ==== */
+(function (APP) {
+  'use strict';
+  // vendor data: subq -- filled by its package.
+})(window.APP = window.APP || {});
+
+</script>
+<script>
+/* ==== data/vendors/stealth.js ==== */
+(function (APP) {
+  'use strict';
+  // vendor data: stealth -- filled by its package.
+})(window.APP = window.APP || {});
+
+</script>
+<script>
+/* ==== ui/tabs.js ==== */
+(function (APP) {
+  'use strict';
+
+  var TABS = ['econ', 'bench', 'profile', 'verdicts', 'method'];
+
+  function activate(name, push) {
+    if (TABS.indexOf(name) === -1) name = 'econ';
+
+    Array.prototype.forEach.call(document.querySelectorAll('#tabs button'), function (button) {
+      var active = button.dataset.tab === name;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+
+    TABS.forEach(function (tab) {
+      var panel = document.getElementById('panel-' + tab);
+      if (panel) panel.classList.toggle('active', tab === name);
+    });
+
+    if (push) {
+      try {
+        history.replaceState(null, '', '#' + name);
+      } catch (error) {
+        /* file:// может запрещать replaceState */
+      }
+    }
+
+    window.scrollTo(0, 0);
+  }
+
+  function init() {
+    Array.prototype.forEach.call(document.querySelectorAll('#tabs button'), function (button) {
+      button.addEventListener('click', function () {
+        activate(button.dataset.tab, true);
+      });
+    });
+
+    // под-вью «Экономики»
+    var switcher = document.getElementById('econ-switch');
+    if (switcher) {
+      Array.prototype.forEach.call(switcher.querySelectorAll('button'), function (button) {
+        button.addEventListener('click', function () {
+          Array.prototype.forEach.call(switcher.querySelectorAll('button'), function (other) {
+            other.classList.toggle('active', other === button);
+          });
+          ['limits', 'prices'].forEach(function (view) {
+            var node = document.getElementById('econ-view-' + view);
+            if (node) node.classList.toggle('active', view === button.dataset.view);
+          });
+        });
+      });
+    }
+
+    var hash = (location.hash || '').replace('#', '');
+    if (hash) activate(hash, false);
+  }
+
+  APP.tabs = { activate: activate };
+  APP.modules.push(init);
+})(window.APP = window.APP || {});
+
+</script>
+<script>
+/* ==== ui/tags.js ==== */
+(function (APP) {
+  'use strict';
+  // ui: tags -- filled by its package.
+})(window.APP = window.APP || {});
+
+</script>
+<script>
+/* ==== ui/filters.js ==== */
+(function (APP) {
+  'use strict';
+  // ui: filters -- filled by its package.
+})(window.APP = window.APP || {});
+
+</script>
+<script>
+/* ==== render/bench.header.js ==== */
+(function (APP) {
+  'use strict';
+  // render: bench.header -- filled by its package.
+})(window.APP = window.APP || {});
+
+</script>
+<script>
+/* ==== render/bench.body.js ==== */
+(function (APP) {
+  'use strict';
+  // render: bench.body -- filled by its package.
+})(window.APP = window.APP || {});
+
+</script>
+<script>
+/* ==== render/econ.limits.js ==== */
+(function (APP) {
+  'use strict';
+  // render: econ.limits -- filled by its package.
+})(window.APP = window.APP || {});
+
+</script>
+<script>
+/* ==== render/econ.prices.js ==== */
+(function (APP) {
+  'use strict';
+  // render: econ.prices -- filled by its package.
+})(window.APP = window.APP || {});
+
+</script>
+<script>
+/* ==== render/profile.js ==== */
+(function (APP) {
+  'use strict';
+  // render: profile -- filled by its package.
+})(window.APP = window.APP || {});
+
+</script>
+<script>
+/* ==== render/allScores.js ==== */
+(function (APP) {
+  'use strict';
+  // render: allScores -- filled by its package.
+})(window.APP = window.APP || {});
+
+</script>
+<script>
+/* ==== render/verdicts.js ==== */
+(function (APP) {
+  'use strict';
+  // render: verdicts -- filled by its package.
+})(window.APP = window.APP || {});
+
+</script>
+<script>
+/* ==== render/method.js ==== */
+(function (APP) {
+  'use strict';
+  // render: method -- filled by its package.
+})(window.APP = window.APP || {});
+
+</script>
+<script>
+/* ==== app.js ==== */
+(function (APP) {
+  'use strict';
+
+  APP.modules = APP.modules || [];
+
+  function run() {
+    APP.modules.forEach(function (init) {
+      try {
+        init();
+      } catch (error) {
+        console.error('[module]', error);
+      }
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', run);
+  } else {
+    run();
+  }
+})(window.APP = window.APP || {});
+
+</script>
+</body>
+</html>
