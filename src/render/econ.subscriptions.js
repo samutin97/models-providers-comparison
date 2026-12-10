@@ -2,47 +2,90 @@
   'use strict';
 
   var dom = APP.dom;
+  var COMPARE_DEFAULT = ['oc-go', 'an-pro', 'oa-plus'];
 
-  function priceCell(value) {
+  function money(value) {
     if (value === null || value === undefined) return '—';
     if (value === 0) return 'бесплатно';
     return '$' + (Number.isInteger(value) ? value : value.toFixed(2).replace(/\.?0+$/, ''));
   }
 
+  function priceClass(value) {
+    if (!value) return 'c-na';
+    if (value <= 10) return 'c-best';
+    if (value <= 30) return 'c-good';
+    if (value <= 100) return 'c-mid';
+    if (value <= 200) return 'c-weak';
+    return 'c-bad';
+  }
+
+  function modelTable(list) {
+    if (!list || !list.length) return '';
+    return '<table class="mini">' +
+      '<thead><tr><th>Модель</th><th class="num">5 часов</th><th class="num">Неделя</th><th class="num">Месяц</th></tr></thead>' +
+      '<tbody>' + list.map(function (row) {
+        return '<tr>' +
+          '<td>' + dom.esc(row.model) + '</td>' +
+          '<td class="num">' + dom.esc(String(row.h5)) + '</td>' +
+          '<td class="num">' + dom.esc(String(row.week)) + '</td>' +
+          '<td class="num">' + dom.esc(String(row.month)) + '</td>' +
+          '</tr>';
+      }).join('') + '</tbody></table>';
+  }
+
+  function detailHtml(row) {
+    if (!row.detail) return '';
+
+    if (row.detail === 'text') {
+      return '<div class="detail-body"><p>' + dom.esc(row.detailText || '') + '</p></div>';
+    }
+
+    if (row.detail === 'models') {
+      return '<div class="detail-body">' + modelTable(row.modelLimits) + '</div>';
+    }
+
+    if (row.detail.indexOf('opencode') === 0) {
+      var mode = row.detail === 'opencode-plus' ? 'plus' : 'go';
+      var note = mode === 'plus'
+        ? 'Лимит на Go Plus: месячный потолок и оценка запросов за 5 часов.'
+        : 'Лимит на Go: месячный потолок и оценка запросов за 5 часов.';
+      return '<div class="detail-body"><p class="small">' + note + '</p>' +
+        modelTable(APP.opencodeModelLimits(mode)) + '</div>';
+    }
+
+    return '';
+  }
+
   function columns() {
     return [
-      { key: 'name', label: 'План', type: 'text', name: true },
+      { key: 'name', label: 'Тариф', type: 'text', name: true },
       { key: 'providerName', label: 'Провайдер', type: 'text' },
       {
         key: 'price', label: '$ / мес', type: 'num',
         sort: function (row) { return row.price; },
-        cell: function (row) {
-          var cls = 'c-na';
-          if (row.price > 0) {
-            cls = row.price <= 10 ? 'c-best'
-              : row.price <= 30 ? 'c-good'
-                : row.price <= 100 ? 'c-mid'
-                  : row.price <= 200 ? 'c-weak' : 'c-bad';
-          }
-          return { text: priceCell(row.price), cls: cls };
-        }
+        cell: function (row) { return { text: money(row.price), cls: priceClass(row.price) }; }
       },
       {
-        key: 'annual', label: '$ / мес при годовой', type: 'num',
+        key: 'annual', label: '$ при годовой', type: 'num',
         sort: function (row) { return row.annual; },
         cell: function (row) {
-          return { text: row.annual === null ? '—' : priceCell(row.annual), cls: row.annual === null ? 'c-na' : '' };
+          return { text: row.annual === null ? '—' : money(row.annual), cls: row.annual === null ? 'c-na' : '' };
         }
       },
       {
-        key: 'includes', label: 'Что включено', type: 'text',
-        sort: function (row) { return row.includes; },
-        cell: function (row) { return { text: row.includes }; }
+        key: 'h5', label: 'Окно 5 часов', type: 'text',
+        sort: function (row) { return row.windows.h5; },
+        cell: function (row) { return { text: row.windows.h5 }; }
       },
       {
-        key: 'limits', label: 'Лимиты', type: 'text',
-        sort: function (row) { return row.limits; },
-        cell: function (row) { return { text: row.limits }; }
+        key: 'week', label: 'Неделя', type: 'text',
+        sort: function (row) { return row.windows.week; },
+        cell: function (row) { return { text: row.windows.week }; }
+      },
+      {
+        key: 'month', label: 'Месяц', type: 'text',
+        sort: function (row) { return row.windows.month; },
+        cell: function (row) { return { text: row.windows.month }; }
       },
       {
         key: 'models', label: 'Модели', type: 'text',
@@ -50,33 +93,79 @@
         cell: function (row) { return { text: row.models }; }
       },
       {
-        key: 'note', label: 'Примечание', type: 'text',
-        sort: function (row) { return row.note; },
-        cell: function (row) { return { text: row.note || '—', cls: row.note ? '' : 'c-na' }; }
+        key: 'notes', label: 'Примечание', type: 'text',
+        sort: function (row) { return row.notes; },
+        cell: function (row) { return { text: row.notes || '—', cls: row.notes ? '' : 'c-na' }; }
       }
     ];
+  }
+
+  function compareRows() {
+    return [
+      ['Провайдер', function (row) { return row.providerName; }],
+      ['$ / мес', function (row) { return money(row.price); }],
+      ['$ / мес при годовой', function (row) { return row.annual === null ? '—' : money(row.annual); }],
+      ['Окно 5 часов', function (row) { return row.windows.h5; }],
+      ['Неделя', function (row) { return row.windows.week; }],
+      ['Месяц', function (row) { return row.windows.month; }],
+      ['Модели', function (row) { return row.models; }],
+      ['Что включено', function (row) { return row.includes; }],
+      ['Примечание', function (row) { return row.notes || '—'; }]
+    ];
+  }
+
+  function renderCompare(container, selected) {
+    var rows = selected.map(function (id) { return APP.subscriptionById[id]; }).filter(Boolean);
+
+    if (!rows.length) {
+      container.innerHTML = '<p class="small">Выберите хотя бы один тариф.</p>';
+      return;
+    }
+
+    var head = '<tr><th>Параметр</th>' + rows.map(function (row) {
+      return '<th>' + dom.esc(row.providerName) + '<div class="small">' + dom.esc(row.plan) + '</div></th>';
+    }).join('') + '</tr>';
+
+    var body = compareRows().map(function (pair) {
+      var label = pair[0];
+      var get = pair[1];
+      return '<tr><td><b>' + dom.esc(label) + '</b></td>' + rows.map(function (row) {
+        return '<td>' + dom.esc(String(get(row))) + '</td>';
+      }).join('') + '</tr>';
+    }).join('');
+
+    container.innerHTML = '<div class="tablewrap"><table class="grid compare">' +
+      '<thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>';
   }
 
   function init() {
     var host = document.getElementById('econ-subs');
     if (!host) return;
 
-    var cheapest = APP.subscriptions
-      .filter(function (row) { return row.price > 0; })
-      .sort(function (a, b) { return a.price - b.price; })
-      .slice(0, 3)
-      .map(function (row) { return row.providerName + ' ' + row.plan + ' — ' + priceCell(row.price); })
-      .join(' · ');
+    var selected = COMPARE_DEFAULT.slice();
 
     host.innerHTML =
-      '<h2 class="section-title">Подписки провайдеров</h2>' +
-      '<p>Подписка и API — разные вещи. API платит за токены и предсказуемо масштабируется, ' +
-      'подписка даёт фиксированную цену и непрозрачные лимиты. В таблице — все тарифы провайдеров, ' +
-      'у которых есть кодинг-агент или доступ к моделям; группировка по провайдеру.</p>' +
-      '<p class="small">Самое дешёвое платное предложение на рынке: ' + cheapest + '. ' +
-      'Цены для команд указаны за место. Где провайдер не публикует лимиты, стоит явная пометка.</p>' +
-      '<div id="econ-subs-toolbar"></div>' +
-      '<div id="econ-subs-grid"></div>';
+      '<h2 class="section-title">Сравнение подписок</h2>' +
+      '<p>Три уровня: провайдер, тариф и лимиты по моделям. Раскройте тариф стрелкой, ' +
+      'чтобы увидеть пятичасовое, недельное и месячное окно по каждой модели.</p>' +
+      '<p class="small">Подписка и API — разные вещи: API платит за токены, подписка даёт фиксированную цену ' +
+      'и непрозрачные лимиты. Там, где провайдер не публикует числа, стоит явная пометка.</p>' +
+      '<div class="toolbar">' +
+      '<input type="search" class="s-q" placeholder="Поиск: провайдер, тариф, модель…">' +
+      '<select class="s-provider" aria-label="Провайдер"><option value="">Все провайдеры</option>' +
+      APP.subscriptionProviders.map(function (p) {
+        return '<option value="' + p.id + '">' + dom.esc(p.name) + '</option>';
+      }).join('') + '</select>' +
+      '<button type="button" class="s-compare">Режим сравнения</button>' +
+      '<button type="button" class="s-reset">Сбросить всё</button>' +
+      '<span class="count" id="count-econ-subs"></span>' +
+      '</div>' +
+      '<div id="econ-subs-grid"></div>' +
+      '<div id="econ-subs-compare" class="compare-panel" hidden>' +
+      '<h3>Выберите тарифы</h3>' +
+      '<div class="cmp-pick" id="cmp-pick"></div>' +
+      '<div id="cmp-grid"></div>' +
+      '</div>';
 
     var table = APP.table.create({
       id: 'econ-subs',
@@ -84,6 +173,7 @@
       data: APP.subscriptions,
       tableClass: 'wrap',
       columns: columns(),
+      detail: detailHtml,
       groups: {
         key: function (row) { return row.provider; },
         order: APP.subscriptionProviders.map(function (p) { return p.id; }),
@@ -91,11 +181,76 @@
       }
     });
 
-    APP.filters.attach(table, document.getElementById('econ-subs-toolbar'), {
-      tags: false,
-      training: false,
-      retention: false,
-      policy: false
+    table.cfg.counterId = 'count-econ-subs';
+    table.render();
+
+    // --- фильтры ---
+    var q = host.querySelector('.s-q');
+    var provider = host.querySelector('.s-provider');
+
+    function applyFilters() {
+      var value = q.value.trim().toLowerCase();
+      var providerId = provider.value;
+      var filtered = APP.subscriptions.filter(function (row) {
+        if (providerId && row.provider !== providerId) return false;
+        if (!value) return true;
+        var hay = (row.providerName + ' ' + row.plan + ' ' + row.models + ' ' + row.notes).toLowerCase();
+        return hay.indexOf(value) !== -1;
+      });
+      table.setData(filtered);
+    }
+
+    q.addEventListener('input', applyFilters);
+    provider.addEventListener('change', applyFilters);
+
+    host.querySelector('.s-reset').addEventListener('click', function () {
+      q.value = '';
+      provider.value = '';
+      table.setData(APP.subscriptions);
+      table.reset();
+    });
+
+    // --- режим сравнения ---
+    var compareBtn = host.querySelector('.s-compare');
+    var grid = document.getElementById('econ-subs-grid');
+    var panel = document.getElementById('econ-subs-compare');
+    var pick = document.getElementById('cmp-pick');
+    var cmpGrid = document.getElementById('cmp-grid');
+
+    function renderPick() {
+      pick.innerHTML = APP.subscriptionProviders.map(function (p) {
+        var plans = APP.subscriptions.filter(function (row) { return row.provider === p.id; });
+        if (!plans.length) return '';
+        return '<div class="cmp-group"><span class="cmp-group-name">' + dom.esc(p.name) + '</span>' +
+          plans.map(function (row) {
+            var on = selected.indexOf(row.id) !== -1;
+            return '<button type="button" class="chip' + (on ? ' on' : '') + '" data-id="' + row.id + '" ' +
+              'aria-pressed="' + (on ? 'true' : 'false') + '">' + dom.esc(row.plan) + '</button>';
+          }).join('') + '</div>';
+      }).join('');
+
+      Array.prototype.forEach.call(pick.querySelectorAll('.chip'), function (chip) {
+        chip.addEventListener('click', function () {
+          var id = chip.dataset.id;
+          var index = selected.indexOf(id);
+          if (index === -1) selected.push(id);
+          else selected.splice(index, 1);
+          renderPick();
+          renderCompare(cmpGrid, selected);
+        });
+      });
+    }
+
+    compareBtn.addEventListener('click', function () {
+      var active = panel.hidden;
+      panel.hidden = !active;
+      grid.hidden = active;
+      compareBtn.classList.toggle('active', active);
+      compareBtn.textContent = active ? 'Вернуться к таблице' : 'Режим сравнения';
+      if (active) {
+        renderPick();
+        renderCompare(cmpGrid, selected);
+      }
     });
   }
 

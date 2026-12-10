@@ -32,7 +32,8 @@
       training: '',
       retention: '',
       policy: '',
-      pinned: []
+      pinned: [],
+      open: []
     };
 
     this.tbody = null;
@@ -269,6 +270,15 @@
         (classes.length ? ' class="' + classes.join(' ') + '"' : '') + '>' +
         cells.join('') + '</tr>'
       );
+
+      if (self.cfg.detail && self.state.open.indexOf(row.id) !== -1) {
+        var detail = self.cfg.detail(row);
+        if (detail) {
+          html.push(
+            '<tr class="detail-row"><td colspan="' + columns.length + '">' + detail + '</td></tr>'
+          );
+        }
+      }
     });
 
     this.tbody.innerHTML = html.join('');
@@ -293,13 +303,34 @@
         self.togglePin(btn.dataset.id);
       });
     });
+    Array.prototype.forEach.call(this.tbody.querySelectorAll('.exp-btn'), function (btn) {
+      btn.addEventListener('click', function (event) {
+        event.stopPropagation();
+        self.toggleOpen(btn.dataset.id);
+      });
+    });
+  };
+
+  Table.prototype.toggleOpen = function (id) {
+    var index = this.state.open.indexOf(id);
+    if (index === -1) this.state.open.push(id);
+    else this.state.open.splice(index, 1);
+    this.render();
   };
 
   Table.prototype.nameCell = function (row, pinned) {
     var tags = APP.tagsHtml ? APP.tagsHtml(row) : '';
     var name = APP.dom.esc(row.name);
     var ref = row.ref ? '<span class="ref-mark">ref</span>' : '';
-    return '<button type="button" class="pin-btn" data-id="' + APP.dom.esc(row.id) + '" ' +
+    var caret = '';
+    if (this.cfg.detail) {
+      var isOpen = this.state.open.indexOf(row.id) !== -1;
+      caret = '<button type="button" class="exp-btn" data-id="' + APP.dom.esc(row.id) + '" ' +
+        'aria-expanded="' + (isOpen ? 'true' : 'false') + '" ' +
+        'aria-label="Подробности">' + (isOpen ? '▾' : '▸') + '</button>';
+    }
+    return caret +
+      '<button type="button" class="pin-btn" data-id="' + APP.dom.esc(row.id) + '" ' +
       'aria-pressed="' + (pinned ? 'true' : 'false') + '" ' +
       'aria-label="Закрепить строку">↑</button>' +
       '<span class="row-name">' + name + '</span>' + ref + tags;
@@ -351,6 +382,7 @@
     this.state.retention = '';
     this.state.policy = '';
     this.state.pinned = [];
+    this.state.open = [];
     this.state.sortKey = null;
     this.state.dir = 1;
     Array.prototype.forEach.call(this.thead.querySelectorAll('th'), function (cell) {
