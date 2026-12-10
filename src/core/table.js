@@ -46,7 +46,7 @@
     wrap.className = 'tablewrap';
 
     var table = document.createElement('table');
-    table.className = 'grid';
+    table.className = 'grid' + (this.cfg.tableClass ? ' ' + this.cfg.tableClass : '');
 
     var thead = document.createElement('thead');
     var tr = document.createElement('tr');
@@ -329,8 +329,12 @@
     this.render();
   };
 
-  Table.prototype.setData = function (rows) {
-    this.rows = rows.slice();
+  Table.prototype.setGroups = function (groups) {
+    this.cfg.groups = groups || null;
+    this.render();
+  };
+
+  Table.prototype.setData = function (rows) {    this.rows = rows.slice();
     this.byId = Object.create(null);
     this.rows.forEach(function (row) {
       this.byId[row.id] = row;

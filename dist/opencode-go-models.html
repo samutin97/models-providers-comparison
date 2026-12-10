@@ -682,15 +682,16 @@ table.grid tbody tr.group-row td {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   margin-right: 6px;
   padding: 0;
   border: 1px solid transparent;
   border-radius: 4px;
   background: transparent;
-  color: #b3bccb;
-  font-size: 11px;
+  color: #98a2b3;
+  font-size: 13px;
+  font-weight: 700;
   line-height: 1;
   cursor: pointer;
   vertical-align: 1px;
@@ -745,6 +746,15 @@ table.grid tbody tr.group-row td {
   font-size: 10px;
   color: inherit;
   opacity: .8;
+}
+
+/* таблица с длинными текстовыми ячейками */
+table.grid.wrap td:not(.num),
+table.grid.wrap th:not(.num) {
+  white-space: normal;
+  min-width: 150px;
+  max-width: 340px;
+  vertical-align: top;
 }
 
 @media print {
@@ -905,6 +915,7 @@ table.grid tbody tr.group-row td {
     <div class="subview-switch" id="econ-switch" role="tablist">
       <button type="button" class="active" data-view="limits">Лимиты и плечо</button>
       <button type="button" data-view="prices">Цены по провайдерам</button>
+      <button type="button" data-view="subs">Подписки</button>
     </div>
 
     <div class="subview active" id="econ-view-limits">
@@ -912,6 +923,9 @@ table.grid tbody tr.group-row td {
     </div>
     <div class="subview" id="econ-view-prices">
       <div id="econ-prices"></div>
+    </div>
+    <div class="subview" id="econ-view-subs">
+      <div id="econ-subs"></div>
     </div>
   </section>
 
@@ -1222,7 +1236,7 @@ table.grid tbody tr.group-row td {
     wrap.className = 'tablewrap';
 
     var table = document.createElement('table');
-    table.className = 'grid';
+    table.className = 'grid' + (this.cfg.tableClass ? ' ' + this.cfg.tableClass : '');
 
     var thead = document.createElement('thead');
     var tr = document.createElement('tr');
@@ -1505,8 +1519,12 @@ table.grid tbody tr.group-row td {
     this.render();
   };
 
-  Table.prototype.setData = function (rows) {
-    this.rows = rows.slice();
+  Table.prototype.setGroups = function (groups) {
+    this.cfg.groups = groups || null;
+    this.render();
+  };
+
+  Table.prototype.setData = function (rows) {    this.rows = rows.slice();
     this.byId = Object.create(null);
     this.rows.forEach(function (row) {
       this.byId[row.id] = row;
@@ -2692,6 +2710,188 @@ table.grid tbody tr.group-row td {
 
 </script>
 <script>
+/* ==== data/subscriptions.js ==== */
+(function (APP) {
+  'use strict';
+
+  // Подписки провайдеров: цена за место/месяц в USD.
+  // annual — эквивалент при годовой оплате, если провайдер его публикует.
+  APP.subscriptions = [
+    // OpenCode
+    { id: 'oc-go', provider: 'opencode', plan: 'Go', price: 10, annual: 9,
+      includes: 'Все модели подписки, один общий лимит',
+      limits: '$15–$200 на модель; 5ч = 20%, неделя = 50%',
+      models: '27 платных моделей', note: 'Цена токена та же, что на Plus', url: 'https://opencode.ai/docs/console/go' },
+    { id: 'oc-plus', provider: 'opencode', plan: 'Go Plus', price: 40, annual: 36,
+      includes: 'Те же модели, лимит выше',
+      limits: '$60–$400 на модель; рост ×2, ×3 или ×4',
+      models: '27 платных моделей', note: 'На 7 моделях даёт только ×2', url: 'https://opencode.ai/docs/console/go' },
+    { id: 'oc-teams', provider: 'opencode', plan: 'Go Teams', price: 20, annual: null,
+      includes: 'Свой лимит каждому участнику',
+      limits: '+$5 к Go на каждой модели',
+      models: '27 платных моделей', note: 'Место, минимум два', url: 'https://opencode.ai/docs/console/go' },
+
+    // Anthropic
+    { id: 'an-free', provider: 'anthropic', plan: 'Free', price: 0, annual: null,
+      includes: 'Чат без Claude Code', limits: 'Лимиты не публикуются',
+      models: 'Haiku', note: 'Claude Code недоступен', url: 'https://claude.com/pricing' },
+    { id: 'an-pro', provider: 'anthropic', plan: 'Pro', price: 20, annual: 17,
+      includes: 'Claude Code включён', limits: '5-часовое окно и неделя, общий пул с чатом',
+      models: 'Opus, Sonnet, Haiku', note: 'Fable только за кредиты', url: 'https://claude.com/pricing' },
+    { id: 'an-max', provider: 'anthropic', plan: 'Max', price: 100, annual: null,
+      includes: '5× Pro каждые 5 часов и за неделю', limits: '5-часовое окно и неделя',
+      models: 'Opus, Sonnet, Haiku, Fable', note: 'Fable до 50% недели; $100 API-кредитов', url: 'https://claude.com/pricing' },
+    { id: 'an-ultra', provider: 'anthropic', plan: 'Ultra', price: 200, annual: null,
+      includes: '10× Pro в неделю, без 5-часового лимита', limits: 'Только недельный лимит',
+      models: 'Opus, Sonnet, Haiku, Fable', note: 'Бывший Max 20x; $200 кредитов', url: 'https://claude.com/pricing' },
+    { id: 'an-team', provider: 'anthropic', plan: 'Team', price: 25, annual: 20,
+      includes: 'Место в команде', limits: 'На место',
+      models: 'Opus, Sonnet, Haiku', note: 'Premium-место $125', url: 'https://claude.com/pricing' },
+
+    // OpenAI
+    { id: 'oa-go', provider: 'openai', plan: 'Go', price: 8, annual: null,
+      includes: 'Codex с ограничениями', limits: 'Месячная квота',
+      models: 'GPT-6 Luna', note: 'Самый дешёвый вход в Codex', url: 'https://chatgpt.com/pricing' },
+    { id: 'oa-plus', provider: 'openai', plan: 'Plus', price: 20, annual: null,
+      includes: 'Codex включён', limits: '5ч: 5–45 сообщений GPT-6 Astra, 350–3000 Luna',
+      models: 'GPT-6, GPT-6.1, GPT-5.6', note: 'Недельный лимит сверху', url: 'https://chatgpt.com/pricing' },
+    { id: 'oa-pro', provider: 'openai', plan: 'Pro', price: 100, annual: null,
+      includes: 'Codex без 5-часового лимита', limits: 'Только недельный лимит',
+      models: 'то же', note: 'Тиры $100 / $200 / $500', url: 'https://chatgpt.com/pricing' },
+    { id: 'oa-pro500', provider: 'openai', plan: 'Pro Ultrafast', price: 500, annual: null,
+      includes: 'Максимальный тир', limits: 'Недельный лимит',
+      models: 'то же', note: 'Ultrafast-режим', url: 'https://chatgpt.com/pricing' },
+    { id: 'oa-biz', provider: 'openai', plan: 'Business', price: 25, annual: 20,
+      includes: 'Место; Standard как Plus', limits: 'На место',
+      models: 'то же', note: 'Premium-место $125: 5× и без 5ч-лимита', url: 'https://chatgpt.com/pricing' },
+
+    // Google
+    { id: 'go-plus', provider: 'google', plan: 'AI Plus', price: 4.99, annual: null,
+      includes: 'Базовые лимиты Gemini', limits: 'Недельное обновление',
+      models: 'Gemini Flash', note: 'Antigravity почти не покрывает', url: 'https://gemini.google/subscriptions' },
+    { id: 'go-pro', provider: 'google', plan: 'AI Pro', price: 19.99, annual: null,
+      includes: 'Antigravity с повышенными лимитами', limits: '5ч до недельного потолка',
+      models: 'Gemini 4 Hydrogen, Claude, GPT-OSS', note: 'Рабочие аккаунты не подходят', url: 'https://gemini.google/subscriptions' },
+    { id: 'go-ultra5', provider: 'google', plan: 'AI Ultra 5x', price: 99.99, annual: null,
+      includes: '5× лимита Pro', limits: '5ч до недельного потолка',
+      models: '+ Gemini 4 Carbon, Argon', note: 'Единый пул Gemini по API-ценам', url: 'https://gemini.google/subscriptions' },
+    { id: 'go-ultra20', provider: 'google', plan: 'AI Ultra 20x', price: 199.99, annual: null,
+      includes: '20× лимита Pro', limits: '5ч до недельного потолка',
+      models: 'то же', note: 'Было $249.99', url: 'https://gemini.google/subscriptions' },
+    { id: 'go-ent', provider: 'google', plan: 'Enterprise', price: 30, annual: null,
+      includes: 'Место через Google Cloud', limits: 'Потребление',
+      models: '+ старые модели', note: 'От $30 за место', url: 'https://cloud.google.com/' },
+
+    // GitHub Copilot
+    { id: 'gh-free', provider: 'github', plan: 'Free', price: 0, annual: null,
+      includes: 'Ограниченные чат и агент', limits: '2 000 автодополнений в месяц',
+      models: 'базовые', note: 'Кредиты не расходуются на автодополнение', url: 'https://github.com/features/copilot/plans' },
+    { id: 'gh-pro', provider: 'github', plan: 'Pro', price: 10, annual: null,
+      includes: '1 500 AI-кредитов', limits: 'Кредиты по токенам',
+      models: 'мультимодельный', note: '1 кредит = $0.01', url: 'https://github.com/features/copilot/plans' },
+    { id: 'gh-pro-plus', provider: 'github', plan: 'Pro+', price: 39, annual: null,
+      includes: '7 000 AI-кредитов', limits: 'Кредиты по токенам',
+      models: 'мультимодельный', note: 'Больше моделей', url: 'https://github.com/features/copilot/plans' },
+    { id: 'gh-max', provider: 'github', plan: 'Max', price: 100, annual: null,
+      includes: '20 000 AI-кредитов', limits: 'Кредиты по токенам',
+      models: 'мультимодельный', note: 'Новый тир 2026', url: 'https://github.com/features/copilot/plans' },
+    { id: 'gh-biz', provider: 'github', plan: 'Business', price: 19, annual: null,
+      includes: '1 900 кредитов на место', limits: 'Общий пул организации',
+      models: 'мультимодельный', note: 'На место', url: 'https://github.com/features/copilot/plans' },
+    { id: 'gh-ent', provider: 'github', plan: 'Enterprise', price: 39, annual: null,
+      includes: '3 900 кредитов на место', limits: 'Общий пул',
+      models: 'мультимодельный', note: 'На место', url: 'https://github.com/features/copilot/plans' },
+
+    // Cursor
+    { id: 'cu-plus', provider: 'cursor', plan: 'Plus', price: 8, annual: null,
+      includes: 'Базовый агент и чат', limits: 'Кредиты',
+      models: 'мультимодельный', note: 'Старый Pro $20 только для действующих', url: 'https://cursor.com/pricing' },
+    { id: 'cu-premium', provider: 'cursor', plan: 'Premium', price: 30, annual: null,
+      includes: 'Больше кредитов', limits: 'Кредиты',
+      models: 'мультимодельный', note: '', url: 'https://cursor.com/pricing' },
+    { id: 'cu-super', provider: 'cursor', plan: 'Super', price: 100, annual: null,
+      includes: 'Высокий объём', limits: 'Кредиты',
+      models: 'мультимодельный', note: '', url: 'https://cursor.com/pricing' },
+    { id: 'cu-ultra', provider: 'cursor', plan: 'Ultra', price: 200, annual: null,
+      includes: 'Максимальный объём', limits: 'Кредиты',
+      models: 'мультимодельный', note: '', url: 'https://cursor.com/pricing' },
+
+    // Z.ai
+    { id: 'zai-lite', provider: 'zai', plan: 'GLM Coding Lite', price: 18, annual: 12.6,
+      includes: 'GLM-5.4, 5.3, 5.3-Flash', limits: '2 000 кредитов / 5ч, 10 000 в неделю',
+      models: 'только GLM', note: 'Вне пиковых часов кредиты вдвое дешевле', url: 'https://z.ai/subscribe' },
+    { id: 'zai-pro', provider: 'zai', plan: 'GLM Coding Pro', price: 80, annual: 56,
+      includes: '6× Lite', limits: '12 000 / 5ч, 60 000 в неделю',
+      models: 'только GLM', note: '', url: 'https://z.ai/subscribe' },
+    { id: 'zai-max', provider: 'zai', plan: 'GLM Coding Max', price: 168, annual: 117.6,
+      includes: '14× Lite', limits: '28 000 / 5ч, 140 000 в неделю',
+      models: 'только GLM', note: '', url: 'https://z.ai/subscribe' },
+
+    // Moonshot
+    { id: 'mo-plus', provider: 'moonshot', plan: 'Kimi Plus', price: 19, annual: 15,
+      includes: 'Kimi Code включён', limits: '1× агентных кредитов',
+      models: 'Kimi K3', note: 'Младший тир без Code — отдельно', url: 'https://kimi.com/' },
+    { id: 'mo-pro', provider: 'moonshot', plan: 'Kimi Pro', price: 39, annual: 31,
+      includes: '2× кредитов', limits: '2× Plus',
+      models: 'Kimi K3, K3.1 Pro', note: '1M контекст с Pro', url: 'https://kimi.com/' },
+    { id: 'mo-max', provider: 'moonshot', plan: 'Kimi Max', price: 99, annual: null,
+      includes: '5× кредитов', limits: '5× Plus',
+      models: 'Kimi K3.1 Pro Highspeed', note: '', url: 'https://kimi.com/' },
+    { id: 'mo-ultra', provider: 'moonshot', plan: 'Kimi Ultra', price: 199, annual: null,
+      includes: '10× кредитов', limits: '10× Plus',
+      models: 'то же', note: '', url: 'https://kimi.com/' },
+
+    // Alibaba
+    { id: 'ali-token-lite', provider: 'alibaba', plan: 'Token Plan Lite', price: 6, annual: null,
+      includes: 'Мультимодельный доступ', limits: 'Месячные кредиты',
+      models: 'Qwen, Kimi, GLM, MiniMax', note: 'Самый дешёвый вход', url: 'https://www.alibabacloud.com/' },
+    { id: 'ali-coding-lite', provider: 'alibaba', plan: 'Coding Lite', price: 10, annual: null,
+      includes: 'Кодинг-план', limits: '1 200 запросов / 5ч',
+      models: 'Qwen, Kimi, GLM', note: 'Закрыт для новых с марта 2026', url: 'https://www.alibabacloud.com/' },
+    { id: 'ali-coding-pro', provider: 'alibaba', plan: 'Coding Pro', price: 50, annual: null,
+      includes: '6 000 запросов / 5ч', limits: '45 000 в неделю, 90 000 в месяц',
+      models: 'Qwen, Kimi, GLM, MiniMax', note: 'Места пополняются ежедневно', url: 'https://www.alibabacloud.com/' },
+
+    // MiniMax
+    { id: 'mm-go', provider: 'minimax', plan: 'M Plan Go', price: 22, annual: null,
+      includes: 'MiniMax M-серия', limits: '5-часовое и недельное окно',
+      models: 'MiniMax', note: '', url: 'https://www.minimax.io/' },
+    { id: 'mm-explore', provider: 'minimax', plan: 'M Plan Explore', price: 55, annual: null,
+      includes: 'Больше кредитов', limits: '5ч и неделя',
+      models: 'MiniMax', note: '', url: 'https://www.minimax.io/' },
+    { id: 'mm-build', provider: 'minimax', plan: 'M Plan Build', price: 132, annual: null,
+      includes: 'Максимальный тир', limits: '5ч и неделя',
+      models: 'MiniMax', note: '', url: 'https://www.minimax.io/' }
+  ];
+
+  APP.subscriptionProviders = [
+    { id: 'opencode', name: 'OpenCode' },
+    { id: 'anthropic', name: 'Anthropic' },
+    { id: 'openai', name: 'OpenAI' },
+    { id: 'google', name: 'Google' },
+    { id: 'github', name: 'GitHub Copilot' },
+    { id: 'cursor', name: 'Cursor' },
+    { id: 'zai', name: 'Z.ai' },
+    { id: 'moonshot', name: 'Moonshot AI' },
+    { id: 'alibaba', name: 'Alibaba' },
+    { id: 'minimax', name: 'MiniMax' }
+  ];
+
+  APP.subscriptionProviderName = {};
+  APP.subscriptionProviders.forEach(function (p) {
+    APP.subscriptionProviderName[p.id] = p.name;
+  });
+
+  APP.subscriptions.forEach(function (row) {
+    row.providerName = APP.subscriptionProviderName[row.provider] || row.provider;
+    row.name = row.plan;
+    row.vendorName = row.providerName;
+    row.id = row.id;
+  });
+})(window.APP = window.APP || {});
+
+</script>
+<script>
 /* ==== data/vendors/moonshot.js ==== */
 (function (APP) {
   'use strict';
@@ -2873,10 +3073,8 @@ table.grid tbody tr.group-row td {
         button.addEventListener('click', function () {
           Array.prototype.forEach.call(switcher.querySelectorAll('button'), function (other) {
             other.classList.toggle('active', other === button);
-          });
-          ['limits', 'prices'].forEach(function (view) {
-            var node = document.getElementById('econ-view-' + view);
-            if (node) node.classList.toggle('active', view === button.dataset.view);
+            var view = document.getElementById('econ-view-' + other.dataset.view);
+            if (view) view.classList.toggle('active', other === button);
           });
         });
       });
@@ -3421,7 +3619,275 @@ table.grid tbody tr.group-row td {
 /* ==== render/econ.prices.js ==== */
 (function (APP) {
   'use strict';
-  // render: econ.prices -- filled by its package.
+
+  var dom = APP.dom;
+
+  function providerName(id) {
+    return APP.providers[id] ? APP.providers[id].name : id;
+  }
+
+  function rows() {
+    return APP.prices.map(function (row) {
+      var model = APP.modelById[row.modelId];
+      return {
+        id: row.modelId + '@' + row.provider,
+        modelId: row.modelId,
+        name: model ? model.name : row.modelId,
+        vendor: model ? model.vendor : null,
+        vendorName: model ? model.vendorName : '—',
+        ref: model ? !!model.ref : false,
+        provider: row.provider,
+        providerName: providerName(row.provider),
+        in: row.in,
+        out: row.out,
+        peakIn: row.peakIn,
+        peakOut: row.peakOut,
+        note: row.note,
+        src: row.src
+      };
+    });
+  }
+
+  function columns() {
+    return [
+      { key: 'name', label: 'Модель', type: 'text', name: true },
+      { key: 'providerName', label: 'Провайдер', type: 'text' },
+      {
+        key: 'in', label: '$/1M вход', type: 'num',
+        sort: function (row) { return row.in; },
+        cell: function (row) {
+          return { text: row.in === 0 ? '0' : dom.num(row.in, 2), cls: row.in === 0 ? 'c-na' : '' };
+        }
+      },
+      {
+        key: 'out', label: '$/1M выход', type: 'num',
+        sort: function (row) { return row.out; },
+        cell: function (row) {
+          return { text: row.out === 0 ? '0' : dom.num(row.out, 2), cls: row.out === 0 ? 'c-na' : '' };
+        }
+      },
+      {
+        key: 'peakIn', label: 'Пик, вход', type: 'num',
+        sort: function (row) { return row.peakIn; },
+        cell: function (row) { return { text: row.peakIn === null ? '—' : dom.num(row.peakIn, 2), cls: 'c-na' }; }
+      },
+      {
+        key: 'peakOut', label: 'Пик, выход', type: 'num',
+        sort: function (row) { return row.peakOut; },
+        cell: function (row) { return { text: row.peakOut === null ? '—' : dom.num(row.peakOut, 2), cls: 'c-na' }; }
+      },
+      {
+        key: 'note', label: 'Примечание', type: 'text',
+        sort: function (row) { return row.note; },
+        cell: function (row) { return { text: row.note || '—', cls: row.note ? '' : 'c-na' }; }
+      },
+      {
+        key: 'src', label: 'Источник', type: 'text',
+        sort: function (row) { return row.src; },
+        cell: function (row) { return { text: row.src }; }
+      }
+    ];
+  }
+
+  function groupDefs(mode) {
+    if (mode === 'model') {
+      return {
+        key: function (row) { return row.modelId; },
+        order: APP.models.map(function (m) { return m.id; }),
+        label: function (id) {
+          var model = APP.modelById[id];
+          return model ? model.name : id;
+        }
+      };
+    }
+    if (mode === 'provider') {
+      var order = Object.keys(APP.providers);
+      return {
+        key: function (row) { return row.provider; },
+        order: order,
+        label: providerName
+      };
+    }
+    if (mode === 'vendor') {
+      var vendors = Object.keys(APP.vendors);
+      return {
+        key: function (row) { return row.vendor; },
+        order: vendors,
+        label: function (id) { return APP.vendorName(id); }
+      };
+    }
+    return null;
+  }
+
+  function init() {
+    var host = document.getElementById('econ-prices');
+    if (!host) return;
+
+    host.innerHTML =
+      '<h2 class="section-title">Цены по провайдерам</h2>' +
+      '<p>Одна и та же модель может продаваться у разных провайдеров по разной цене. ' +
+      'Здесь собраны строки «модель × провайдер»; группировку можно переключить.</p>' +
+      '<p class="small">Сейчас заполнены цены OpenCode; прямые цены вендоров и OpenRouter добавляются ' +
+      'по мере сбора и появятся отдельными строками. Пиковые цены действуют по будням, 01:00–04:00 и 06:00–10:00 UTC.</p>' +
+      '<div class="toolbar">' +
+      '<input type="search" class="p-q" placeholder="Поиск: модель или провайдер…">' +
+      '<select class="p-group" aria-label="Группировка">' +
+      '<option value="none">Без группировки</option>' +
+      '<option value="model">Группировка: по модели</option>' +
+      '<option value="provider">Группировка: по провайдеру</option>' +
+      '<option value="vendor">Группировка: по вендору</option>' +
+      '</select>' +
+      '<button type="button" class="p-reset">Сбросить всё</button>' +
+      '<span class="count" id="count-econ-prices"></span>' +
+      '</div>' +
+      '<div id="econ-prices-grid"></div>';
+
+    var table = APP.table.create({
+      id: 'econ-prices',
+      root: 'econ-prices-grid',
+      data: rows(),
+      tableClass: 'wrap',
+      columns: columns(),
+      groups: null
+    });
+
+    table.cfg.counterId = 'count-econ-prices';
+    table.render();
+
+    var q = host.querySelector('.p-q');
+    q.addEventListener('input', function () {
+      var value = q.value.trim().toLowerCase();
+      if (!value) {
+        table.setData(rows());
+        return;
+      }
+      table.setData(rows().filter(function (row) {
+        return (row.name + ' ' + row.providerName + ' ' + row.vendorName).toLowerCase().indexOf(value) !== -1;
+      }));
+    });
+
+    var group = host.querySelector('.p-group');
+    group.addEventListener('change', function () {
+      table.setGroups(groupDefs(group.value));
+    });
+
+    host.querySelector('.p-reset').addEventListener('click', function () {
+      q.value = '';
+      group.value = 'none';
+      table.setData(rows());
+      table.setGroups(null);
+      table.reset();
+    });
+  }
+
+  APP.modules.push(init);
+})(window.APP = window.APP || {});
+
+</script>
+<script>
+/* ==== render/econ.subscriptions.js ==== */
+(function (APP) {
+  'use strict';
+
+  var dom = APP.dom;
+
+  function priceCell(value) {
+    if (value === null || value === undefined) return '—';
+    if (value === 0) return 'бесплатно';
+    return '$' + (Number.isInteger(value) ? value : value.toFixed(2).replace(/\.?0+$/, ''));
+  }
+
+  function columns() {
+    return [
+      { key: 'name', label: 'План', type: 'text', name: true },
+      { key: 'providerName', label: 'Провайдер', type: 'text' },
+      {
+        key: 'price', label: '$ / мес', type: 'num',
+        sort: function (row) { return row.price; },
+        cell: function (row) {
+          var cls = 'c-na';
+          if (row.price > 0) {
+            cls = row.price <= 10 ? 'c-best'
+              : row.price <= 30 ? 'c-good'
+                : row.price <= 100 ? 'c-mid'
+                  : row.price <= 200 ? 'c-weak' : 'c-bad';
+          }
+          return { text: priceCell(row.price), cls: cls };
+        }
+      },
+      {
+        key: 'annual', label: '$ / мес при годовой', type: 'num',
+        sort: function (row) { return row.annual; },
+        cell: function (row) {
+          return { text: row.annual === null ? '—' : priceCell(row.annual), cls: row.annual === null ? 'c-na' : '' };
+        }
+      },
+      {
+        key: 'includes', label: 'Что включено', type: 'text',
+        sort: function (row) { return row.includes; },
+        cell: function (row) { return { text: row.includes }; }
+      },
+      {
+        key: 'limits', label: 'Лимиты', type: 'text',
+        sort: function (row) { return row.limits; },
+        cell: function (row) { return { text: row.limits }; }
+      },
+      {
+        key: 'models', label: 'Модели', type: 'text',
+        sort: function (row) { return row.models; },
+        cell: function (row) { return { text: row.models }; }
+      },
+      {
+        key: 'note', label: 'Примечание', type: 'text',
+        sort: function (row) { return row.note; },
+        cell: function (row) { return { text: row.note || '—', cls: row.note ? '' : 'c-na' }; }
+      }
+    ];
+  }
+
+  function init() {
+    var host = document.getElementById('econ-subs');
+    if (!host) return;
+
+    var cheapest = APP.subscriptions
+      .filter(function (row) { return row.price > 0; })
+      .sort(function (a, b) { return a.price - b.price; })
+      .slice(0, 3)
+      .map(function (row) { return row.providerName + ' ' + row.plan + ' — ' + priceCell(row.price); })
+      .join(' · ');
+
+    host.innerHTML =
+      '<h2 class="section-title">Подписки провайдеров</h2>' +
+      '<p>Подписка и API — разные вещи. API платит за токены и предсказуемо масштабируется, ' +
+      'подписка даёт фиксированную цену и непрозрачные лимиты. В таблице — все тарифы провайдеров, ' +
+      'у которых есть кодинг-агент или доступ к моделям; группировка по провайдеру.</p>' +
+      '<p class="small">Самое дешёвое платное предложение на рынке: ' + cheapest + '. ' +
+      'Цены для команд указаны за место. Где провайдер не публикует лимиты, стоит явная пометка.</p>' +
+      '<div id="econ-subs-toolbar"></div>' +
+      '<div id="econ-subs-grid"></div>';
+
+    var table = APP.table.create({
+      id: 'econ-subs',
+      root: 'econ-subs-grid',
+      data: APP.subscriptions,
+      tableClass: 'wrap',
+      columns: columns(),
+      groups: {
+        key: function (row) { return row.provider; },
+        order: APP.subscriptionProviders.map(function (p) { return p.id; }),
+        label: function (id) { return APP.subscriptionProviderName[id] || id; }
+      }
+    });
+
+    APP.filters.attach(table, document.getElementById('econ-subs-toolbar'), {
+      tags: false,
+      training: false,
+      retention: false,
+      policy: false
+    });
+  }
+
+  APP.modules.push(init);
 })(window.APP = window.APP || {});
 
 </script>

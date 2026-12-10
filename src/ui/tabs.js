@@ -42,10 +42,8 @@
         button.addEventListener('click', function () {
           Array.prototype.forEach.call(switcher.querySelectorAll('button'), function (other) {
             other.classList.toggle('active', other === button);
-          });
-          ['limits', 'prices'].forEach(function (view) {
-            var node = document.getElementById('econ-view-' + view);
-            if (node) node.classList.toggle('active', view === button.dataset.view);
+            var view = document.getElementById('econ-view-' + other.dataset.view);
+            if (view) view.classList.toggle('active', other === button);
           });
         });
       });

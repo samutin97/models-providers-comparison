@@ -29,6 +29,7 @@ const SCRIPTS = [
   'data/prices.js',
   'data/content.js',
   'data/scores.js',
+  'data/subscriptions.js',
 
   'data/vendors/moonshot.js',
   'data/vendors/google.js',
@@ -56,6 +57,7 @@ const SCRIPTS = [
   'render/bench.body.js',
   'render/econ.limits.js',
   'render/econ.prices.js',
+  'render/econ.subscriptions.js',
   'render/profile.js',
   'render/allScores.js',
   'render/verdicts.js',

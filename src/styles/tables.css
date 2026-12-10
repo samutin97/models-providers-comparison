@@ -232,15 +232,16 @@ table.grid tbody tr.group-row td {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   margin-right: 6px;
   padding: 0;
   border: 1px solid transparent;
   border-radius: 4px;
   background: transparent;
-  color: #b3bccb;
-  font-size: 11px;
+  color: #98a2b3;
+  font-size: 13px;
+  font-weight: 700;
   line-height: 1;
   cursor: pointer;
   vertical-align: 1px;
@@ -295,6 +296,15 @@ table.grid tbody tr.group-row td {
   font-size: 10px;
   color: inherit;
   opacity: .8;
+}
+
+/* таблица с длинными текстовыми ячейками */
+table.grid.wrap td:not(.num),
+table.grid.wrap th:not(.num) {
+  white-space: normal;
+  min-width: 150px;
+  max-width: 340px;
+  vertical-align: top;
 }
 
 @media print {
