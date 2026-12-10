@@ -307,6 +307,82 @@ table.grid.wrap th:not(.num) {
   vertical-align: top;
 }
 
+/* простая таблица без сортировки */
+table.grid.plain thead th {
+  cursor: default;
+}
+
+table.grid.plain thead th:hover {
+  background: var(--surface-2);
+  color: var(--muted);
+}
+
+/* карточки «Все замеры» */
+.score-card {
+  margin: 8px 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.score-card > summary {
+  padding: 10px 14px;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+.score-card > summary::-webkit-details-marker {
+  display: none;
+}
+
+.score-card > summary::before {
+  content: '▸';
+  display: inline-block;
+  width: 14px;
+  color: var(--muted);
+}
+
+.score-card[open] > summary::before {
+  content: '▾';
+}
+
+.score-card > summary:hover {
+  background: #f4f7fb;
+}
+
+table.mini {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+
+table.mini th,
+table.mini td {
+  padding: 6px 14px;
+  border-top: 1px solid var(--line);
+  text-align: left;
+}
+
+table.mini th {
+  color: var(--muted);
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: .4px;
+}
+
+table.mini td.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+hr.rule {
+  margin: 28px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
 @media print {
   .toolbar,
   .tabs,

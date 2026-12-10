@@ -757,6 +757,82 @@ table.grid.wrap th:not(.num) {
   vertical-align: top;
 }
 
+/* простая таблица без сортировки */
+table.grid.plain thead th {
+  cursor: default;
+}
+
+table.grid.plain thead th:hover {
+  background: var(--surface-2);
+  color: var(--muted);
+}
+
+/* карточки «Все замеры» */
+.score-card {
+  margin: 8px 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.score-card > summary {
+  padding: 10px 14px;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+.score-card > summary::-webkit-details-marker {
+  display: none;
+}
+
+.score-card > summary::before {
+  content: '▸';
+  display: inline-block;
+  width: 14px;
+  color: var(--muted);
+}
+
+.score-card[open] > summary::before {
+  content: '▾';
+}
+
+.score-card > summary:hover {
+  background: #f4f7fb;
+}
+
+table.mini {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+
+table.mini th,
+table.mini td {
+  padding: 6px 14px;
+  border-top: 1px solid var(--line);
+  text-align: left;
+}
+
+table.mini th {
+  color: var(--muted);
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: .4px;
+}
+
+table.mini td.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+hr.rule {
+  margin: 28px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
 @media print {
   .toolbar,
   .tabs,
@@ -902,8 +978,9 @@ table.grid.wrap th:not(.num) {
   <button type="button" data-tab="econ" class="active" role="tab">1 · Экономика</button>
   <button type="button" data-tab="bench" role="tab">2 · Бенчмарки</button>
   <button type="button" data-tab="profile" role="tab">3 · Профили моделей</button>
-  <button type="button" data-tab="verdicts" role="tab">4 · Выводы</button>
-  <button type="button" data-tab="method" role="tab">5 · Методология</button>
+  <button type="button" data-tab="allscores" role="tab">4 · Все замеры</button>
+  <button type="button" data-tab="verdicts" role="tab">5 · Выводы</button>
+  <button type="button" data-tab="method" role="tab">6 · Методология</button>
 </nav>
 
 <main class="wrap">
@@ -936,6 +1013,10 @@ table.grid.wrap th:not(.num) {
 
   <section class="panel" id="panel-profile" role="tabpanel">
     <div id="profile-root"></div>
+  </section>
+
+  <section class="panel" id="panel-allscores" role="tabpanel">
+    <div id="all-scores-root"></div>
   </section>
 
   <section class="panel" id="panel-verdicts" role="tabpanel">
@@ -2520,7 +2601,193 @@ table.grid.wrap th:not(.num) {
 /* ==== data/content.js ==== */
 (function (APP) {
   'use strict';
-  // data: content -- filled by its package.
+
+  APP.verdicts = [
+    {
+      title: 'Kimi K3 — только ради 1M выхода',
+      body: 'SWE-V 93.4 и GPQA 93.1 сильные, но Terminal-Bench 23.0 — как агент слаба. Лимит $15 при $3/$15. Наследник K3.1 Pro лучше почти во всём.'
+    },
+    {
+      title: 'Gemini 4 Argon — лучший «мозг» подписки',
+      body: 'AA v5 50.4 и Vals 69.2 — оба лучшие в Go; LiveBench 95.1, Terminal-Bench 55.5, DeepSWE 77.9. Идеален для архитектуры и сложных разборов. Но $4/$20 и лимит $15: около 140 запросов за 5 часов.'
+    },
+    {
+      title: 'Qwen3.8 Max — крепкий универсал',
+      body: 'AA 33.6, Vals 59.0, SWE-V 85.6, SWE-Pro 67.7 — лучший Pro среди open-weight в Go, AIME 96.8. Главное ограничение — лимит $15.'
+    },
+    {
+      title: 'Grok 4.7 — большой выход и сильная алгоритмика',
+      body: 'LiveCodeBench 97.9, AIME 98.7, DeepSWE 71.0, 500K контекста и 500K выхода. $2/$6 и лимит $15 дороги за объём; оправдан для генерации и разбора очень больших файлов.'
+    },
+    {
+      title: 'GLM-5.4 — свежий апгрейд, данных мало',
+      body: 'Terminal-Bench 44.2 против 41.2 у GLM-5.3, ACI 76.3, LiveBench 85.2. Публичных AA и SWE нет. Лимит урезан до $15/$60 — это премиальная модель, а не объёмная.'
+    },
+    {
+      title: 'Qwen4 Max — сильный середняк-агент',
+      body: 'Vals 63.2, ACI 76.9, Terminal-Bench 45.2, DeepSWE 75.7, LiveBench 92.2. Лимит $15 при цене $1.5/$4.5 — быстро кончается.'
+    },
+    {
+      title: 'Kimi K3.1 Pro — лучший агент в подписке',
+      body: 'Terminal-Bench 59.7 — лучший результат в Go, GPQA 94.2, SWE 86.8, DeepSWE 75.5, 1M контекста и 1M выхода. Единственная модель, которая держит длинные многошаговые прогоны. На Plus даёт только ×2.'
+    },
+    {
+      title: 'MiniMax M4 — новинка с отличным ACI',
+      body: 'ACI 80.2 — выше Kimi K3.1 Pro и Gemini 4 Argon по этому композиту. Других публичных замеров почти нет. 262K выхода, $0.80/$3.10.'
+    },
+    {
+      title: 'DeepSeek V4 Pro — патчи под тесты',
+      body: 'SWE-V 96.4 — второй результат в мире, но AA v5 23.1 и BenchAlign 57.5: модель узко заточена под SWE-паттерн. Нишевый инструмент для «починить по тикету».'
+    },
+    {
+      title: 'Step 5 — высокий AA и хороший DeepSWE',
+      body: 'AA v5 40 — выше GLM-5.3 и Qwen3.8 Max; DeepSWE 74.8, FrontierCode 25.1, Terminal-Bench 44.4. Лимит $60/$180, но повышенные лимиты заявлены как временные. Выход 65K ограничивает размер патча.'
+    },
+    {
+      title: 'GPT-5.6 Luna — дешёвый SWE-специалист',
+      body: 'SWE-V 93.0 при $0.20/$1.20, контекст 1.1M. Лимит $15 ограничивает объём: хорошо для «получить качественный патч по описанию», плохо для работы весь день.'
+    },
+    {
+      title: 'GLM-5.3 — лучший объём',
+      body: 'Лимит $200 на плане за $10 — рекорд подписки, плечо ×20. SWE-V 95.4, AIME 99.3, Terminal-Bench 41.2. По интеллекту скромнее (AA 31.7), но 90% повседневного кода закрывает с запасом. На Plus — только ×2.'
+    },
+    {
+      title: 'Hy4 — агентный середняк с открытыми весами',
+      body: 'AA 35, Vals 59.4, DeepSWE 74.9, FrontierCode 31.0 — лучший в Go, GPQA 92.3. Лимит $60/$240 даёт запас, но выход 65K ограничивает размер патча.'
+    },
+    {
+      title: 'MiniMax-M3 — самая слабая по интеллекту',
+      body: 'AA v5 18.7 — ниже всех в подписке. 524K выхода и лимит $60/$180. Оправдание одно: очень длинный дешёвый выход.'
+    },
+    {
+      title: 'MiMo-V2.6-Pro — алгоритмика за небольшие деньги',
+      body: 'LiveCodeBench 100 по оценке, LiveBench 79.6, AA 29.9 при $0.435/$0.87. Лимит $15 — главное ограничение.'
+    },
+    {
+      title: 'Claude Haiku 5.5 — лучшая закрытая «малышка»',
+      body: 'AA 36.2 — выше всех open-weight в подписке, GPQA 88.6, Terminal-Bench 40.0, LiveCodeBench 95.5. Аккуратно следует конвенциям кода. Дешёвая, но лимит $15.'
+    },
+    {
+      title: 'MiniMax M3.1 Flash — неожиданно высокий BenchAlign',
+      body: 'BenchAlign 77.8, DeepSWE 73.7, GPQA 90.4 при $0.15/$0.60. 524K выхода, лимит $20/$80. Одна из лучших сделок для объёмного кодинга.'
+    },
+    {
+      title: 'GPT-6 Luna — лучший mergeability в подписке',
+      body: 'FrontierCode 22.7 — лучший результат в Go, LiveCodeBench 95.1, контекст 1.05M, $0.10/$0.50. Лимит $15 съедается быстро.'
+    },
+    {
+      title: 'Qwen3.7 Plus, Qwen3.8 Flash, LongCat-2.5 — объём без амбиций',
+      body: 'Лимиты $60–$240 при цене $0.15–$0.40 за вход. LongCat-2.5: Terminal-Bench 38.5, DeepSWE 64.6; Qwen3.7 Plus: SWE-Pro 57.6. Потолок качества ниже, зато счётчик не давит.'
+    },
+    {
+      title: 'GLM-5.3-Flash — дешёвый объём с приличным SWE',
+      body: 'SWE-V 92.0, GPQA 90.1, LiveCodeBench 94.0 при $0.15/$0.50. FrontierCode всего 14.9 — сложные репозиторные задачи не её. Лимит $60/$180.'
+    },
+    {
+      title: 'MiMo-V2.6-Flash — самый дешёвый объём после Hy4 flash',
+      body: '$0.14/$0.28 и лимит $60/$120 — 357 млн токенов на Go. AA 26.7, ACI 59.3. Для линтеров, тестов и шаблонных правок. На Plus только ×2.'
+    },
+    {
+      title: 'DeepSeek V4.1 Flash 1017 — лучший баланс',
+      body: 'AA 32.5, Vals 61.3, ACI 74.7, Terminal-Bench 38.5, FrontierCode 20.2, DeepSWE 77.0, GPQA 93.2, BenchAlign 78.7 — и лимит $100 на Go. Единственная модель, одновременно сильная и дешёвая. На Plus только ×2.'
+    },
+    {
+      title: 'Muse Spark 1.3 и 1.2 — много за мало, с оговоркой',
+      body: 'AA 36.4 и 943K выхода у 1.3, $0.10/$0.20, лимит $60. По цифрам отличная сделка, но данные идут в обучение, а доступность ограничена регионами Meta. У 1.2 всё скромнее: SWE-V 86.6, BenchAlign 58.1.'
+    },
+    {
+      title: 'Hy4 flash — максимум объёма',
+      body: '$0.07/$0.281 и лимит $100 — 893 млн токенов на Go, самая дешёвая модель подписки. Terminal-Bench 4.0 всего 19.2: сложные агентные задачи не её. Для линтеров, тестов, шаблонов и документации.'
+    },
+    {
+      title: 'Бесплатные: Beam, Iceman, Muse Ember, SubQ',
+      body: 'Не тратят лимит, но логируют запросы. Beam недоступна в России и учится на данных; Muse Ember учится нет, но ограничена регионами Meta; SubQ даёт 4.2M контекста без обучения, но хранит запросы для проверки.'
+    }
+  ];
+
+  APP.recommendations = {
+    go: [
+      'Ежедневный драйвер: GLM-5.3 — лимит $200 почти невозможно выжечь — или DeepSeek V4.1 Flash, если качество важнее объёма.',
+      'Массовая рутина, тесты и линтеры: Hy4 flash или GLM-5.3-Flash.',
+      'Сложный день: Kimi K3.1 Pro как лучший агент или Gemini 4 Argon как лучший «мозг».',
+      'Длинные автономные прогоны: Kimi K3.1 Pro — 1M выхода и лучший Terminal-Bench.'
+    ],
+    plus: 'Plus имеет смысл, только если вы упираетесь в лимиты моделей с ростом ×4. Если стек держится на GLM-5.3, DeepSeek V4.1 Flash, Hy4 flash или Kimi K3.1 Pro, дешевле остаться на Go и включать Extra Usage.',
+    geography: 'Подписка рассчитана на международных пользователей. Beam Contributor недоступна в России и ещё ряде стран; модели Meta ограничены регионами их Geographic Use Policy; DeepSeek и LongCat требуют включить регион Global в настройках приватности.'
+  };
+
+  APP.methodSources = [
+    {
+      rank: 1,
+      name: 'Консоль OpenCode',
+      what: 'Цены, лимиты, правила 20/50/100%, региональные ограничения, сроки хранения.',
+      url: 'https://opencode.ai/docs/console/go',
+      note: 'Единственный источник для того, что реально списывается с баланса.'
+    },
+    {
+      rank: 2,
+      name: 'Карточки и отчёты вендоров',
+      what: 'Заявленные бенчмарки, контекст, даты релизов.',
+      url: 'https://artificialanalysis.ai/',
+      note: 'Self-report: условия прогона выбирает сам вендор.'
+    },
+    {
+      rank: 3,
+      name: 'Независимые оценщики',
+      what: 'Artificial Analysis, Vals AI, Cognition FrontierCode, Terminal-Bench, Epoch AI.',
+      url: 'https://www.vals.ai/',
+      note: 'Сравнимы между моделями, потому что harness одинаковый.'
+    },
+    {
+      rank: 4,
+      name: 'Агрегаторы',
+      what: 'BenchLM, CostGoat, ToolColumn, UsagePricing и подобные.',
+      url: 'https://benchlm.ai/',
+      note: 'Зеркала. Отстают и иногда держат устаревшие цены — использовались только для сверки.'
+    }
+  ];
+
+  APP.methodConflicts = [
+    {
+      what: 'GLM-5.3 на Go Plus',
+      wrong: '$120',
+      right: '$400',
+      why: 'Агрегатор не обновил таблицу: официальная консоль даёт $200 на Go и $400 на Plus.'
+    },
+    {
+      what: 'Kimi K3.1 Pro на Go',
+      wrong: '$15',
+      right: '$60',
+      why: 'Старое значение до изменения лимитов; в консоли $60 на Go и $120 на Plus.'
+    },
+    {
+      what: 'Gemini 4 Argon',
+      wrong: '$30',
+      right: '$15',
+      why: 'Скидка 50% закончилась 30 ноября 2026, лимит пересчитан на $15/$60.'
+    },
+    {
+      what: 'Hy4, индекс Vals',
+      wrong: '59.4',
+      right: '55.1',
+      why: 'Один трекер считает по своей выборке. В таблице 59.4 — значение сводного агрегата; расхождение отмечено.'
+    },
+    {
+      what: 'Step 5: SWE 44.6, GPQA 84.5, TB 33.3',
+      wrong: 'относятся к GA-версии',
+      right: 'это Step 5 Preview',
+      why: 'Цифры Preview не переносились на релизную модель.'
+    }
+  ];
+
+  APP.methodNotes = [
+    'SWE-bench Verified насыщен: лидеры 96–97%, Vals AI прекратил новые прогоны с 01.09.2026 — у свежих моделей результата просто нет.',
+    'LiveCodeBench v6 у большинства моделей — калибровочная оценка по NL2Repo (R² 0.81, ошибка около 1.9 п.п.), а не прямой замер. Такие значения помечены звёздочкой.',
+    'Terminal-Bench 4.0 и 4.1 — один и тот же набор задач с разными проверками; напрямую между собой не сравниваются.',
+    '«≈млн токенов» — расчёт при смеси 80% вход / 20% выход. Реальный расход зависит от длины контекста и доли кэша.',
+    'Оценки 1–10 в профилях — экспертные и относительные: 10 значит «лучшее в подписке Go», а не «лучшее в мире».',
+    'Отсутствие замера — это «нет прогона», а не ноль. Вендор, который не публикует цифры, не получает плохую оценку автоматически.'
+  ];
 })(window.APP = window.APP || {});
 
 </script>
@@ -3032,7 +3299,7 @@ table.grid.wrap th:not(.num) {
 (function (APP) {
   'use strict';
 
-  var TABS = ['econ', 'bench', 'profile', 'verdicts', 'method'];
+  var TABS = ['econ', 'bench', 'profile', 'allscores', 'verdicts', 'method'];
 
   function activate(name, push) {
     if (TABS.indexOf(name) === -1) name = 'econ';
@@ -3895,7 +4162,84 @@ table.grid.wrap th:not(.num) {
 /* ==== render/profile.js ==== */
 (function (APP) {
   'use strict';
-  // render: profile -- filled by its package.
+
+  function ratingCls(value) {
+    if (value === null || value === undefined) return 'c-na';
+    if (value >= 9) return 'c-best';
+    if (value >= 8) return 'c-good';
+    if (value >= 7) return 'c-mid';
+    if (value >= 6) return 'c-weak';
+    return 'c-bad';
+  }
+
+  function columns() {
+    var cols = [
+      { key: 'name', label: 'Модель', type: 'text', name: true },
+      {
+        key: 'ctx', label: 'Контекст', type: 'num',
+        sort: function (m) { return m.ctx.in; },
+        cell: function (m) { return { text: m.ctx.in >= 1000000 ? (m.ctx.in / 1000000) + 'M' : Math.round(m.ctx.in / 1000) + 'K' }; }
+      },
+      {
+        key: 'out', label: 'Max out', type: 'num',
+        sort: function (m) { return m.ctx.out; },
+        cell: function (m) { return { text: m.ctx.out >= 1000000 ? (m.ctx.out / 1000000) + 'M' : Math.round(m.ctx.out / 1024) + 'K' }; }
+      },
+      { key: 'released', label: 'Релиз', type: 'text' },
+      { key: 'vendorName', label: 'Разработчик', type: 'text' },
+      {
+        key: 'use', label: 'Типовое применение', type: 'text',
+        sort: function (m) { return m.profile.use; },
+        cell: function (m) { return { text: m.profile.use }; }
+      }
+    ];
+
+    var labels = ['Рутина', 'Код прост.', 'Код сред.', 'Код сложн.', 'Архитектура', 'Долгие задачи'];
+    labels.forEach(function (label, index) {
+      cols.push({
+        key: 'r' + index,
+        label: label,
+        type: 'num',
+        sort: function (m) { return m.profile.scores ? m.profile.scores[['routine', 'simple', 'medium', 'hard', 'arch', 'long'][index]] : null; },
+        cell: function (m) {
+          var scores = m.profile.scores || {};
+          var value = scores[['routine', 'simple', 'medium', 'hard', 'arch', 'long'][index]];
+          return { text: value === null || value === undefined ? '—' : value, cls: ratingCls(value) };
+        }
+      });
+    });
+
+    return cols;
+  }
+
+  function init() {
+    var host = document.getElementById('profile-root');
+    if (!host) return;
+
+    host.innerHTML =
+      '<h2 class="section-title">Профиль моделей и прикладные оценки</h2>' +
+      '<p class="small">Оценки 1–10 экспертные и относительные: 10 значит «лучшее, что есть в подписке Go». ' +
+      'Рутина — дешёвость и надёжность мелких правок; код простой — алгоритмика и функции; ' +
+      'средний — задачи уровня SWE-bench; сложный — репозиторная работа и FrontierCode; ' +
+      'архитектура — рассуждение и знания; долгие задачи — Terminal-Bench и запас лимита.</p>' +
+      '<div id="profile-toolbar"></div>' +
+      '<div id="profile-grid"></div>';
+
+    var table = APP.table.create({
+      id: 'profile',
+      root: 'profile-grid',
+      data: APP.models,
+      tableClass: 'wrap',
+      columns: columns()
+    });
+
+    APP.filters.attach(table, document.getElementById('profile-toolbar'), {
+      retention: false,
+      policy: false
+    });
+  }
+
+  APP.modules.push(init);
 })(window.APP = window.APP || {});
 
 </script>
@@ -3903,7 +4247,55 @@ table.grid.wrap th:not(.num) {
 /* ==== render/allScores.js ==== */
 (function (APP) {
   'use strict';
-  // render: allScores -- filled by its package.
+
+  var dom = APP.dom;
+
+  function card(model) {
+    var row = APP.scores[model.id] || {};
+    var items = APP.benchOrder.filter(function (id) {
+      var cell = row[id];
+      return cell && typeof cell.v === 'number';
+    });
+
+    var body;
+    if (!items.length) {
+      body = '<p class="small">Публичных замеров нет: вендор не публикует цифры, либо модель слишком новая.</p>';
+    } else {
+      body = '<table class="mini">' +
+        '<thead><tr><th>Бенчмарк</th><th class="num">Значение</th><th>Тип</th><th>Источник</th><th>Дата</th></tr></thead><tbody>' +
+        items.map(function (id) {
+          var cell = row[id];
+          var bench = APP.bench[id];
+          var kind = cell.kind === 'estimated' ? 'оценка' : 'замер';
+          return '<tr>' +
+            '<td>' + dom.esc(bench.short) + '</td>' +
+            '<td class="num">' + cell.v.toFixed(1) + '</td>' +
+            '<td>' + kind + '</td>' +
+            '<td>' + dom.esc(cell.src || '—') + '</td>' +
+            '<td>' + dom.esc(cell.date || '—') + '</td>' +
+            '</tr>';
+        }).join('') +
+        '</tbody></table>';
+    }
+
+    return '<details class="score-card">' +
+      '<summary><b>' + dom.esc(model.name) + '</b>' +
+      '<span class="small"> · ' + items.length + ' из ' + APP.benchOrder.length + ' замеров</span>' +
+      '</summary>' + body + '</details>';
+  }
+
+  function init() {
+    var host = document.getElementById('all-scores-root');
+    if (!host) return;
+
+    host.innerHTML =
+      '<h2 class="section-title">Все замеры по моделям</h2>' +
+      '<p class="small">Полный список опубликованных значений — включая бенчмарки, которые не попали в матрицу ' +
+      'из-за низкого покрытия. У каждого значения указан источник и дата.</p>' +
+      APP.models.map(card).join('');
+  }
+
+  APP.modules.push(init);
 })(window.APP = window.APP || {});
 
 </script>
@@ -3911,7 +4303,34 @@ table.grid.wrap th:not(.num) {
 /* ==== render/verdicts.js ==== */
 (function (APP) {
   'use strict';
-  // render: verdicts -- filled by its package.
+
+  function init() {
+    var host = document.getElementById('verdicts-root');
+    if (!host) return;
+
+    var blocks = APP.verdicts.map(function (item) {
+      return '<div class="verdict"><h4>' + APP.dom.esc(item.title) + '</h4>' +
+        '<div class="verdict-body">' + APP.dom.esc(item.body) + '</div></div>';
+    }).join('');
+
+    var rec = APP.recommendations;
+
+    host.innerHTML =
+      '<h2 class="section-title">Краткие выводы по моделям</h2>' +
+      blocks +
+      '<hr class="rule">' +
+      '<h2 class="section-title">Практическая рекомендация</h2>' +
+      '<div class="card">' +
+      '<h3>План Go, $10</h3>' +
+      '<ul>' + rec.go.map(function (line) { return '<li>' + APP.dom.esc(line) + '</li>'; }).join('') + '</ul>' +
+      '<h3>Стоит ли Go Plus, $40</h3>' +
+      '<p>' + APP.dom.esc(rec.plus) + '</p>' +
+      '<h3>География</h3>' +
+      '<p>' + APP.dom.esc(rec.geography) + '</p>' +
+      '</div>';
+  }
+
+  APP.modules.push(init);
 })(window.APP = window.APP || {});
 
 </script>
@@ -3919,7 +4338,67 @@ table.grid.wrap th:not(.num) {
 /* ==== render/method.js ==== */
 (function (APP) {
   'use strict';
-  // render: method -- filled by its package.
+
+  function init() {
+    var host = document.getElementById('method-root');
+    if (!host) return;
+
+    var sources = APP.methodSources.map(function (item) {
+      return '<tr>' +
+        '<td class="num">' + item.rank + '</td>' +
+        '<td><b>' + APP.dom.esc(item.name) + '</b><div class="small">' + APP.dom.esc(item.note) + '</div></td>' +
+        '<td>' + APP.dom.esc(item.what) + '</td>' +
+        '<td><a href="' + APP.dom.esc(item.url) + '" target="_blank" rel="noopener">' + APP.dom.esc(item.url) + '</a></td>' +
+        '</tr>';
+    }).join('');
+
+    var conflicts = APP.methodConflicts.map(function (item) {
+      return '<tr>' +
+        '<td><b>' + APP.dom.esc(item.what) + '</b></td>' +
+        '<td class="c-bad">' + APP.dom.esc(item.wrong) + '</td>' +
+        '<td class="c-best">' + APP.dom.esc(item.right) + '</td>' +
+        '<td>' + APP.dom.esc(item.why) + '</td>' +
+        '</tr>';
+    }).join('');
+
+    var notes = APP.methodNotes.map(function (line) {
+      return '<li>' + APP.dom.esc(line) + '</li>';
+    }).join('');
+
+    host.innerHTML =
+      '<h2 class="section-title">Кому доверять</h2>' +
+      '<div class="card"><table class="grid plain">' +
+      '<thead><tr><th class="num">#</th><th>Источник</th><th>Что берём</th><th>Ссылка</th></tr></thead>' +
+      '<tbody>' + sources + '</tbody></table></div>' +
+      '<p class="small">Порядок не случайный: если данные расходятся, побеждает источник выше. ' +
+      'Агрегаторы полезны для скорости, но не для истины в последней инстанции.</p>' +
+
+      '<h2 class="section-title">Известные расхождения</h2>' +
+      '<div class="card"><table class="grid plain wrap">' +
+      '<thead><tr><th>Показатель</th><th>Встречается</th><th>Верно</th><th>Почему</th></tr></thead>' +
+      '<tbody>' + conflicts + '</tbody></table></div>' +
+
+      '<h2 class="section-title">Оговорки</h2>' +
+      '<div class="card"><ul>' + notes + '</ul></div>' +
+
+      '<h2 class="section-title">Легенда</h2>' +
+      '<div class="card">' +
+      '<div class="legend-group"><h4>Значения бенчмарков</h4>' + APP.legend.values() + '</div>' +
+      '<div class="legend-group"><h4>Теги доступа</h4>' + APP.legend.tags() + '</div>' +
+      '<div class="legend-group"><h4>Хранение данных</h4>' + APP.legend.retention() + '</div>' +
+      '<div class="legend-group"><h4>Маркеры</h4>' + APP.legend.markers() + '</div>' +
+      '</div>' +
+
+      '<h2 class="section-title">Как пересчитать</h2>' +
+      '<div class="card small">' +
+      '<p>Срез данных: 10 декабря 2026. Цены и лимиты — из консоли OpenCode; замеры — из независимых ' +
+      'источников с указанием даты.</p>' +
+      '<p>Сборка: <code>node build.mjs</code> собирает <code>dist/opencode-go-models.html</code> и его копию ' +
+      '<code>dist/index.html</code> для GitHub Pages. Внешних запросов нет: файл работает офлайн.</p>' +
+      '</div>';
+  }
+
+  APP.modules.push(init);
 })(window.APP = window.APP || {});
 
 </script>

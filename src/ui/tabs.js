@@ -1,7 +1,7 @@
 (function (APP) {
   'use strict';
 
-  var TABS = ['econ', 'bench', 'profile', 'verdicts', 'method'];
+  var TABS = ['econ', 'bench', 'profile', 'allscores', 'verdicts', 'method'];
 
   function activate(name, push) {
     if (TABS.indexOf(name) === -1) name = 'econ';
