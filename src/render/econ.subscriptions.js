@@ -174,7 +174,10 @@
     var host = document.getElementById('econ-subs');
     if (!host) return;
 
-    var selected = COMPARE_DEFAULT.slice();
+    var savedCompare = APP.storage ? APP.storage.get('ui:compare:subs', null) : null;
+    var selected = savedCompare && Array.isArray(savedCompare.selected)
+      ? savedCompare.selected.slice()
+      : COMPARE_DEFAULT.slice();
 
     host.innerHTML =
       '<h2 class="section-title">Сравнение подписок</h2>' +
@@ -269,12 +272,18 @@
           else selected.splice(index, 1);
           renderPick();
           renderCompare(cmpGrid, selected);
+          saveCompare(!panel.hidden);
         });
       });
     }
 
-    compareBtn.addEventListener('click', function () {
-      var active = panel.hidden;
+    function saveCompare(active) {
+      if (APP.storage) {
+        APP.storage.set('ui:compare:subs', { active: !!active, selected: selected });
+      }
+    }
+
+    function setCompare(active) {
       panel.hidden = !active;
       grid.hidden = active;
       compareBtn.classList.toggle('active', active);
@@ -283,7 +292,14 @@
         renderPick();
         renderCompare(cmpGrid, selected);
       }
+      saveCompare(active);
+    }
+
+    compareBtn.addEventListener('click', function () {
+      setCompare(panel.hidden);
     });
+
+    if (savedCompare && savedCompare.active) setCompare(true);
   }
 
   APP.modules.push(init);

@@ -39,8 +39,53 @@
     this.tbody = null;
     this.thead = null;
     this.build();
+    this.restoreState();
     this.render();
   }
+
+  Table.prototype.storageKey = function () {
+    return 'table:' + this.cfg.id;
+  };
+
+  Table.prototype.restoreState = function () {
+    if (!APP.storage) return;
+    var saved = APP.storage.get(this.storageKey(), null);
+    if (!saved) return;
+
+    var st = this.state;
+    ['vendor', 'tagMode', 'training', 'retention', 'policy'].forEach(function (key) {
+      if (saved[key] !== undefined && saved[key] !== null) st[key] = saved[key];
+    });
+    if (Array.isArray(saved.tags)) st.tags = saved.tags.slice();
+    if (Array.isArray(saved.pinned)) st.pinned = saved.pinned.slice();
+    if (Array.isArray(saved.open)) st.open = saved.open.slice();
+
+    if (saved.sortKey) {
+      st.sortKey = saved.sortKey;
+      st.dir = saved.dir || 1;
+      var th = this.thead.querySelector('th[data-key="' + saved.sortKey + '"]');
+      if (th) {
+        th.classList.add('sorted');
+        th.querySelector('.arrow').textContent = st.dir === 1 ? '▲' : '▼';
+      }
+    }
+  };
+
+  Table.prototype.saveState = function () {
+    if (!APP.storage) return;
+    APP.storage.set(this.storageKey(), {
+      sortKey: this.state.sortKey,
+      dir: this.state.dir,
+      vendor: this.state.vendor,
+      tags: this.state.tags,
+      tagMode: this.state.tagMode,
+      training: this.state.training,
+      retention: this.state.retention,
+      policy: this.state.policy,
+      pinned: this.state.pinned,
+      open: this.state.open
+    });
+  };
 
   Table.prototype.build = function () {
     var wrap = document.createElement('div');
@@ -283,6 +328,7 @@
 
     this.tbody.innerHTML = html.join('');
     this.bindPins();
+    this.saveState();
 
     if (APP.onTableRendered) APP.onTableRendered(this.tbody);
 

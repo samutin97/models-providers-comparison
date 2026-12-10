@@ -105,6 +105,18 @@
     var policy = container.querySelector('.f-policy');
     if (policy) policy.addEventListener('change', function () { table.setFilter('policy', policy.value); });
 
+    // Восстанавливаем значения из сохранённого состояния таблицы.
+    vendor.value = table.state.vendor || '';
+    if (training) training.value = table.state.training || '';
+    if (retention) retention.value = table.state.retention || '';
+    if (policy) policy.value = table.state.policy || '';
+    Array.prototype.forEach.call(container.querySelectorAll('.chip'), function (chip) {
+      chip.setAttribute('aria-pressed', table.state.tags.indexOf(chip.dataset.tag) !== -1 ? 'true' : 'false');
+    });
+    Array.prototype.forEach.call(container.querySelectorAll('.mode-toggle button'), function (button) {
+      button.classList.toggle('active', button.dataset.mode === table.state.tagMode);
+    });
+
     container.querySelector('.f-reset').addEventListener('click', function () {
       q.value = '';
       vendor.value = '';

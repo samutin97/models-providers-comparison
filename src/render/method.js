@@ -5,6 +5,7 @@
     var host = document.getElementById('method-root');
     if (!host) return;
 
+    var dom = APP.dom;
     var sources = APP.methodSources.map(function (item) {
       return '<tr>' +
         '<td class="num">' + item.rank + '</td>' +
@@ -51,13 +52,34 @@
       '<div class="legend-group"><h4>Маркеры</h4>' + APP.legend.markers() + '</div>' +
       '</div>' +
 
+      '<h2 class="section-title">Хранение состояния</h2>' +
+      '<div class="card">' +
+      '<p>Настройки интерфейса — закреплённые строки, фильтры, выбранные тарифы, последняя вкладка — ' +
+      'сохраняются в браузере и восстанавливаются при следующем открытии. Ничего не уходит на сервер.</p>' +
+      '<p class="small">Бэкенд хранения: <b>' + dom.esc(APP.storage ? APP.storage.backend : 'нет') + '</b>. ' +
+      (APP.storage && APP.storage.ephemeral
+        ? 'Страница открыта как локальный файл: браузер не сохраняет локальное хранилище между перезагрузками. ' +
+          'На опубликованном сайте состояние сохраняется.'
+        : 'Если браузер блокирует локальное хранилище, состояние живёт только до перезагрузки страницы.') +
+      '</p>' +
+      '<div class="toolbar"><button type="button" class="storage-reset">Сбросить сохранённое состояние</button></div>' +
+      '</div>' +
+
       '<h2 class="section-title">Как пересчитать</h2>' +
       '<div class="card small">' +
       '<p>Срез данных: 10 декабря 2026. Цены и лимиты — из консоли OpenCode; замеры — из независимых ' +
       'источников с указанием даты.</p>' +
-      '<p>Сборка: <code>node build.mjs</code> собирает <code>dist/opencode-go-models.html</code> и его копию ' +
-      '<code>dist/index.html</code> для GitHub Pages. Внешних запросов нет: файл работает офлайн.</p>' +
+      '<p>Сборка: <code>node build.mjs</code> собирает <code>docs/opencode-go-models.html</code> и его копию ' +
+      '<code>docs/index.html</code> для GitHub Pages. Внешних запросов нет: файл работает офлайн.</p>' +
       '</div>';
+
+    var resetButton = host.querySelector('.storage-reset');
+    if (resetButton) {
+      resetButton.addEventListener('click', function () {
+        if (APP.storage) APP.storage.reset();
+        window.location.reload();
+      });
+    }
   }
 
   APP.modules.push(init);

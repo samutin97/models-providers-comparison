@@ -17,6 +17,7 @@ const STYLES = [
 
 const SCRIPTS = [
   'core/dom.js',
+  'core/storage.js',
   'core/tooltip.js',
   'core/table.js',
   'core/legend.js',

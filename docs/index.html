@@ -1262,6 +1262,106 @@ table.grid.compare thead th:first-child {
 
 </script>
 <script>
+/* ==== core/storage.js ==== */
+(function (APP) {
+  'use strict';
+
+  // Слой хранения состояния интерфейса.
+  // Сейчас — localStorage; позже сюда же подставляется облачный бэкенд
+  // через APP.storage.useBackend(...) без правок в вызывающем коде.
+
+  var PREFIX = 'mpc:v1:';
+  var memory = Object.create(null);
+
+  var localBackend = (function () {
+    try {
+      var probe = PREFIX + '__probe';
+      window.localStorage.setItem(probe, '1');
+      window.localStorage.removeItem(probe);
+      return {
+        name: 'localStorage',
+        get: function (key) { return window.localStorage.getItem(PREFIX + key); },
+        set: function (key, value) { window.localStorage.setItem(PREFIX + key, value); },
+        remove: function (key) { window.localStorage.removeItem(PREFIX + key); },
+        keys: function () {
+          var out = [];
+          for (var i = 0; i < window.localStorage.length; i += 1) {
+            var key = window.localStorage.key(i);
+            if (key && key.indexOf(PREFIX) === 0) out.push(key.slice(PREFIX.length));
+          }
+          return out;
+        }
+      };
+    } catch (error) {
+      return null;
+    }
+  })();
+
+  var memoryBackend = {
+    name: 'memory',
+    get: function (key) { return Object.prototype.hasOwnProperty.call(memory, key) ? memory[key] : null; },
+    set: function (key, value) { memory[key] = value; },
+    remove: function (key) { delete memory[key]; },
+    keys: function () { return Object.keys(memory); }
+  };
+
+  var backend = localBackend || memoryBackend;
+
+  function get(key, fallback) {
+    try {
+      var raw = backend.get(key);
+      if (raw === null || raw === undefined) return fallback;
+      return JSON.parse(raw);
+    } catch (error) {
+      return fallback;
+    }
+  }
+
+  function set(key, value) {
+    try {
+      backend.set(key, JSON.stringify(value));
+    } catch (error) {
+      /* переполнение квоты или приватный режим — молча игнорируем */
+    }
+  }
+
+  function remove(key) {
+    try {
+      backend.remove(key);
+    } catch (error) {
+      /* игнорируем */
+    }
+  }
+
+  function reset() {
+    backend.keys().forEach(function (key) {
+      backend.remove(key);
+    });
+  }
+
+  APP.storage = {
+    // 'localStorage' или 'memory'
+    backend: backend.name,
+    persistent: backend === localBackend,
+    // На file:// браузер не сохраняет localStorage между перезагрузками.
+    ephemeral: window.location.protocol === 'file:',
+    get: get,
+    set: set,
+    remove: remove,
+    reset: reset,
+    // Позже: APP.storage.useBackend({ name, get, set, remove, keys })
+    useBackend: function (next) {
+      if (next && typeof next.get === 'function' && typeof next.set === 'function') {
+        backend = next;
+        APP.storage.backend = next.name || 'custom';
+        APP.storage.persistent = true;
+      }
+    }
+  };
+})(window.APP = window.APP || {});
+
+</script>
+<script>
 /* ==== core/tooltip.js ==== */
 (function (APP) {
   'use strict';
@@ -1451,8 +1551,53 @@ table.grid.compare thead th:first-child {
     this.tbody = null;
     this.thead = null;
     this.build();
+    this.restoreState();
     this.render();
   }
+
+  Table.prototype.storageKey = function () {
+    return 'table:' + this.cfg.id;
+  };
+
+  Table.prototype.restoreState = function () {
+    if (!APP.storage) return;
+    var saved = APP.storage.get(this.storageKey(), null);
+    if (!saved) return;
+
+    var st = this.state;
+    ['vendor', 'tagMode', 'training', 'retention', 'policy'].forEach(function (key) {
+      if (saved[key] !== undefined && saved[key] !== null) st[key] = saved[key];
+    });
+    if (Array.isArray(saved.tags)) st.tags = saved.tags.slice();
+    if (Array.isArray(saved.pinned)) st.pinned = saved.pinned.slice();
+    if (Array.isArray(saved.open)) st.open = saved.open.slice();
+
+    if (saved.sortKey) {
+      st.sortKey = saved.sortKey;
+      st.dir = saved.dir || 1;
+      var th = this.thead.querySelector('th[data-key="' + saved.sortKey + '"]');
+      if (th) {
+        th.classList.add('sorted');
+        th.querySelector('.arrow').textContent = st.dir === 1 ? '▲' : '▼';
+      }
+    }
+  };
+
+  Table.prototype.saveState = function () {
+    if (!APP.storage) return;
+    APP.storage.set(this.storageKey(), {
+      sortKey: this.state.sortKey,
+      dir: this.state.dir,
+      vendor: this.state.vendor,
+      tags: this.state.tags,
+      tagMode: this.state.tagMode,
+      training: this.state.training,
+      retention: this.state.retention,
+      policy: this.state.policy,
+      pinned: this.state.pinned,
+      open: this.state.open
+    });
+  };
 
   Table.prototype.build = function () {
     var wrap = document.createElement('div');
@@ -1695,6 +1840,7 @@ table.grid.compare thead th:first-child {
 
     this.tbody.innerHTML = html.join('');
     this.bindPins();
+    this.saveState();
 
     if (APP.onTableRendered) APP.onTableRendered(this.tbody);
 
@@ -3767,6 +3913,8 @@ table.grid.compare thead th:first-child {
       if (panel) panel.classList.toggle('active', tab === name);
     });
 
+    if (APP.storage) APP.storage.set('ui:tab', name);
+
     if (push) {
       try {
         history.replaceState(null, '', '#' + name);
@@ -3776,6 +3924,17 @@ table.grid.compare thead th:first-child {
     }
 
     window.scrollTo(0, 0);
+  }
+
+  function applySubView(view) {
+    var switcher = document.getElementById('econ-switch');
+    if (!switcher) return;
+    Array.prototype.forEach.call(switcher.querySelectorAll('button'), function (button) {
+      var active = button.dataset.view === view;
+      button.classList.toggle('active', active);
+      var node = document.getElementById('econ-view-' + button.dataset.view);
+      if (node) node.classList.toggle('active', active);
+    });
   }
 
   function init() {
@@ -3790,17 +3949,22 @@ table.grid.compare thead th:first-child {
     if (switcher) {
       Array.prototype.forEach.call(switcher.querySelectorAll('button'), function (button) {
         button.addEventListener('click', function () {
-          Array.prototype.forEach.call(switcher.querySelectorAll('button'), function (other) {
-            other.classList.toggle('active', other === button);
-            var view = document.getElementById('econ-view-' + other.dataset.view);
-            if (view) view.classList.toggle('active', other === button);
-          });
+          applySubView(button.dataset.view);
+          if (APP.storage) APP.storage.set('ui:econView', button.dataset.view);
         });
       });
+
+      var savedView = APP.storage ? APP.storage.get('ui:econView', null) : null;
+      if (savedView) applySubView(savedView);
     }
 
     var hash = (location.hash || '').replace('#', '');
-    if (hash) activate(hash, false);
+    if (hash) {
+      activate(hash, false);
+    } else {
+      var savedTab = APP.storage ? APP.storage.get('ui:tab', null) : null;
+      if (savedTab) activate(savedTab, false);
+    }
   }
 
   APP.tabs = { activate: activate };
@@ -3960,6 +4124,18 @@ table.grid.compare thead th:first-child {
 
     var policy = container.querySelector('.f-policy');
     if (policy) policy.addEventListener('change', function () { table.setFilter('policy', policy.value); });
+
+    // Восстанавливаем значения из сохранённого состояния таблицы.
+    vendor.value = table.state.vendor || '';
+    if (training) training.value = table.state.training || '';
+    if (retention) retention.value = table.state.retention || '';
+    if (policy) policy.value = table.state.policy || '';
+    Array.prototype.forEach.call(container.querySelectorAll('.chip'), function (chip) {
+      chip.setAttribute('aria-pressed', table.state.tags.indexOf(chip.dataset.tag) !== -1 ? 'true' : 'false');
+    });
+    Array.prototype.forEach.call(container.querySelectorAll('.mode-toggle button'), function (button) {
+      button.classList.toggle('active', button.dataset.mode === table.state.tagMode);
+    });
 
     container.querySelector('.f-reset').addEventListener('click', function () {
       q.value = '';
@@ -4741,7 +4917,10 @@ table.grid.compare thead th:first-child {
     var host = document.getElementById('econ-subs');
     if (!host) return;
 
-    var selected = COMPARE_DEFAULT.slice();
+    var savedCompare = APP.storage ? APP.storage.get('ui:compare:subs', null) : null;
+    var selected = savedCompare && Array.isArray(savedCompare.selected)
+      ? savedCompare.selected.slice()
+      : COMPARE_DEFAULT.slice();
 
     host.innerHTML =
       '<h2 class="section-title">Сравнение подписок</h2>' +
@@ -4836,12 +5015,18 @@ table.grid.compare thead th:first-child {
           else selected.splice(index, 1);
           renderPick();
           renderCompare(cmpGrid, selected);
+          saveCompare(!panel.hidden);
         });
       });
     }
 
-    compareBtn.addEventListener('click', function () {
-      var active = panel.hidden;
+    function saveCompare(active) {
+      if (APP.storage) {
+        APP.storage.set('ui:compare:subs', { active: !!active, selected: selected });
+      }
+    }
+
+    function setCompare(active) {
       panel.hidden = !active;
       grid.hidden = active;
       compareBtn.classList.toggle('active', active);
@@ -4850,7 +5035,14 @@ table.grid.compare thead th:first-child {
         renderPick();
         renderCompare(cmpGrid, selected);
       }
+      saveCompare(active);
+    }
+
+    compareBtn.addEventListener('click', function () {
+      setCompare(panel.hidden);
     });
+
+    if (savedCompare && savedCompare.active) setCompare(true);
   }
 
   APP.modules.push(init);
@@ -5042,6 +5234,7 @@ table.grid.compare thead th:first-child {
     var host = document.getElementById('method-root');
     if (!host) return;
 
+    var dom = APP.dom;
     var sources = APP.methodSources.map(function (item) {
       return '<tr>' +
         '<td class="num">' + item.rank + '</td>' +
@@ -5088,13 +5281,34 @@ table.grid.compare thead th:first-child {
       '<div class="legend-group"><h4>Маркеры</h4>' + APP.legend.markers() + '</div>' +
       '</div>' +
 
+      '<h2 class="section-title">Хранение состояния</h2>' +
+      '<div class="card">' +
+      '<p>Настройки интерфейса — закреплённые строки, фильтры, выбранные тарифы, последняя вкладка — ' +
+      'сохраняются в браузере и восстанавливаются при следующем открытии. Ничего не уходит на сервер.</p>' +
+      '<p class="small">Бэкенд хранения: <b>' + dom.esc(APP.storage ? APP.storage.backend : 'нет') + '</b>. ' +
+      (APP.storage && APP.storage.ephemeral
+        ? 'Страница открыта как локальный файл: браузер не сохраняет локальное хранилище между перезагрузками. ' +
+          'На опубликованном сайте состояние сохраняется.'
+        : 'Если браузер блокирует локальное хранилище, состояние живёт только до перезагрузки страницы.') +
+      '</p>' +
+      '<div class="toolbar"><button type="button" class="storage-reset">Сбросить сохранённое состояние</button></div>' +
+      '</div>' +
+
       '<h2 class="section-title">Как пересчитать</h2>' +
       '<div class="card small">' +
       '<p>Срез данных: 10 декабря 2026. Цены и лимиты — из консоли OpenCode; замеры — из независимых ' +
       'источников с указанием даты.</p>' +
-      '<p>Сборка: <code>node build.mjs</code> собирает <code>dist/opencode-go-models.html</code> и его копию ' +
-      '<code>dist/index.html</code> для GitHub Pages. Внешних запросов нет: файл работает офлайн.</p>' +
+      '<p>Сборка: <code>node build.mjs</code> собирает <code>docs/opencode-go-models.html</code> и его копию ' +
+      '<code>docs/index.html</code> для GitHub Pages. Внешних запросов нет: файл работает офлайн.</p>' +
       '</div>';
+
+    var resetButton = host.querySelector('.storage-reset');
+    if (resetButton) {
+      resetButton.addEventListener('click', function () {
+        if (APP.storage) APP.storage.reset();
+        window.location.reload();
+      });
+    }
   }
 
   APP.modules.push(init);
