@@ -133,6 +133,14 @@
     return function (a, b) {
       var va = sort ? sort(a) : a[key];
       var vb = sort ? sort(b) : b[key];
+      var aNil = va === null || va === undefined || va === '';
+      var bNil = vb === null || vb === undefined || vb === '';
+
+      // Пустые значения всегда уходят вниз, независимо от направления сортировки.
+      if (aNil && bNil) return 0;
+      if (aNil) return 1;
+      if (bNil) return -1;
+
       return compareValues(va, vb, type) * dir;
     };
   };
@@ -265,6 +273,8 @@
 
     this.tbody.innerHTML = html.join('');
     this.bindPins();
+
+    if (APP.onTableRendered) APP.onTableRendered(this.tbody);
 
     if (this.cfg.counterId) {
       var counter = document.getElementById(this.cfg.counterId);

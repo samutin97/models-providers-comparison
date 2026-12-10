@@ -1309,6 +1309,14 @@ table.grid tbody tr.group-row td {
     return function (a, b) {
       var va = sort ? sort(a) : a[key];
       var vb = sort ? sort(b) : b[key];
+      var aNil = va === null || va === undefined || va === '';
+      var bNil = vb === null || vb === undefined || vb === '';
+
+      // Пустые значения всегда уходят вниз, независимо от направления сортировки.
+      if (aNil && bNil) return 0;
+      if (aNil) return 1;
+      if (bNil) return -1;
+
       return compareValues(va, vb, type) * dir;
     };
   };
@@ -1441,6 +1449,8 @@ table.grid tbody tr.group-row td {
 
     this.tbody.innerHTML = html.join('');
     this.bindPins();
+
+    if (APP.onTableRendered) APP.onTableRendered(this.tbody);
 
     if (this.cfg.counterId) {
       var counter = document.getElementById(this.cfg.counterId);
@@ -1608,7 +1618,30 @@ table.grid tbody tr.group-row td {
 /* ==== data/vendors.js ==== */
 (function (APP) {
   'use strict';
-  // data: vendors -- filled by its package.
+
+  APP.vendors = {
+    anthropic: { name: 'Anthropic', country: 'US', tone: 'warm' },
+    openai: { name: 'OpenAI', country: 'US', tone: 'warm' },
+    google: { name: 'Google DeepMind', country: 'US', tone: 'warm' },
+    meta: { name: 'Meta', country: 'US', tone: 'warm' },
+    xai: { name: 'xAI', country: 'US', tone: 'warm' },
+    reflection: { name: 'Reflection AI', country: 'US', tone: 'warm' },
+    deepseek: { name: 'DeepSeek', country: 'CN', tone: 'cool' },
+    moonshot: { name: 'Moonshot AI', country: 'CN', tone: 'cool' },
+    alibaba: { name: 'Alibaba / Qwen', country: 'CN', tone: 'cool' },
+    zai: { name: 'Z.ai (Zhipu)', country: 'CN', tone: 'cool' },
+    minimax: { name: 'MiniMax', country: 'CN', tone: 'cool' },
+    tencent: { name: 'Tencent', country: 'CN', tone: 'cool' },
+    xiaomi: { name: 'Xiaomi', country: 'CN', tone: 'cool' },
+    stepfun: { name: 'StepFun', country: 'CN', tone: 'cool' },
+    meituan: { name: 'Meituan', country: 'CN', tone: 'cool' },
+    subq: { name: 'SubQ', country: null, tone: 'neutral' },
+    stealth: { name: 'не раскрыт', country: null, tone: 'neutral' }
+  };
+
+  APP.vendorName = function (id) {
+    return APP.vendors[id] ? APP.vendors[id].name : id;
+  };
 })(window.APP = window.APP || {});
 
 </script>
@@ -1616,7 +1649,49 @@ table.grid tbody tr.group-row td {
 /* ==== data/providers.js ==== */
 (function (APP) {
   'use strict';
-  // data: providers -- filled by its package.
+
+  // Провайдер — у кого покупаются токены. Вендор — кто сделал модель.
+  APP.providers = {
+    'opencode-go': {
+      name: 'OpenCode Go',
+      short: 'Go',
+      kind: 'subscription',
+      url: 'https://opencode.ai/docs/console/go'
+    },
+    'opencode-zen': {
+      name: 'OpenCode Zen',
+      short: 'Zen',
+      kind: 'payg',
+      url: 'https://opencode.ai/docs/zen'
+    },
+    openrouter: {
+      name: 'OpenRouter',
+      short: 'OR',
+      kind: 'aggregator',
+      url: 'https://openrouter.ai/models'
+    },
+    'vendor:anthropic': { name: 'Anthropic API', short: 'API', kind: 'direct', vendor: 'anthropic' },
+    'vendor:openai': { name: 'OpenAI API', short: 'API', kind: 'direct', vendor: 'openai' },
+    'vendor:google': { name: 'Google AI Studio', short: 'API', kind: 'direct', vendor: 'google' },
+    'vendor:meta': { name: 'Meta API', short: 'API', kind: 'direct', vendor: 'meta' },
+    'vendor:xai': { name: 'xAI API', short: 'API', kind: 'direct', vendor: 'xai' },
+    'vendor:deepseek': { name: 'DeepSeek API', short: 'API', kind: 'direct', vendor: 'deepseek' },
+    'vendor:moonshot': { name: 'Moonshot API', short: 'API', kind: 'direct', vendor: 'moonshot' },
+    'vendor:alibaba': { name: 'Alibaba DashScope', short: 'API', kind: 'direct', vendor: 'alibaba' },
+    'vendor:zai': { name: 'Z.ai API', short: 'API', kind: 'direct', vendor: 'zai' },
+    'vendor:minimax': { name: 'MiniMax API', short: 'API', kind: 'direct', vendor: 'minimax' },
+    'vendor:tencent': { name: 'Tencent API', short: 'API', kind: 'direct', vendor: 'tencent' },
+    'vendor:xiaomi': { name: 'Xiaomi API', short: 'API', kind: 'direct', vendor: 'xiaomi' },
+    'vendor:stepfun': { name: 'StepFun API', short: 'API', kind: 'direct', vendor: 'stepfun' },
+    'vendor:meituan': { name: 'Meituan API', short: 'API', kind: 'direct', vendor: 'meituan' },
+    'vendor:reflection': { name: 'Reflection API', short: 'API', kind: 'direct', vendor: 'reflection' }
+  };
+
+  APP.providerList = function () {
+    return Object.keys(APP.providers).map(function (id) {
+      return { id: id, name: APP.providers[id].name, kind: APP.providers[id].kind };
+    });
+  };
 })(window.APP = window.APP || {});
 
 </script>
@@ -1624,7 +1699,138 @@ table.grid tbody tr.group-row td {
 /* ==== data/tags.js ==== */
 (function (APP) {
   'use strict';
-  // data: tags -- filled by its package.
+
+  APP.tags = {
+    global: {
+      label: 'Global',
+      tone: 'warn',
+      family: 'access',
+      tooltip: {
+        title: 'Нужен регион Global',
+        body: [
+          'По умолчанию в Settings › Privacy › Regions разрешены только Europe & United States.',
+          'Модель хостится в Китае, поэтому нужно переключить регионы на Global.'
+        ],
+        link: {
+          href: 'https://opencode.ai/docs/console/go',
+          label: 'Документация OpenCode Go'
+        }
+      }
+    },
+    training: {
+      label: 'Training',
+      tone: 'danger',
+      family: 'access',
+      tooltip: {
+        title: 'Нужно разрешить обучение на данных',
+        body: [
+          'В Settings › Privacy нужно включить Allow paid endpoints that train on request data.',
+          'Без этого модель недоступна: промпты и ответы используются для обучения.'
+        ],
+        link: {
+          href: 'https://opencode.ai/docs/console/go',
+          label: 'Документация OpenCode Go'
+        }
+      }
+    },
+    meta: {
+      label: 'Meta policy',
+      tone: 'warn2',
+      family: 'access',
+      tooltip: {
+        title: 'Регионы Meta',
+        body: [
+          'Доступность ограничена регионами, разрешёнными Meta Geographic Use Policy.',
+          'Ограничение действует со стороны вендора и не зависит от настроек OpenCode.'
+        ],
+        link: {
+          href: 'https://ai.developer.meta.com/legal/geographic-use-policy',
+          label: 'Meta Geographic Use Policy'
+        }
+      }
+    },
+    ru: {
+      label: 'Не РФ',
+      tone: 'danger2',
+      family: 'access',
+      tooltip: {
+        title: 'Недоступна в ряде стран',
+        body: ['Модель не предоставляется в следующих странах и регионах:'],
+        list: [
+          'Ангола',
+          'Беларусь',
+          'Камбоджа',
+          'Китай, включая Гонконг и Макау',
+          'Куба',
+          'Демократическая Республика Конго',
+          'Экваториальная Гвинея',
+          'Иран',
+          'Ирак',
+          'Лаос',
+          'Ливия',
+          'Нигерия',
+          'КНДР',
+          'Россия',
+          'Сирия',
+          'Туркменистан',
+          'Узбекистан',
+          'Венесуэла',
+          'Крым, Донецкая и Луганская области Украины'
+        ]
+      }
+    },
+    limited: {
+      label: 'Limited time',
+      tone: 'muted',
+      family: 'lifecycle',
+      tooltip: {
+        title: 'Временные условия',
+        body: [
+          'Повышенные лимиты или бесплатный доступ заявлены как временные.',
+          'Условия могут измениться без отдельного анонса.'
+        ]
+      }
+    },
+    'new': {
+      label: 'New',
+      tone: 'info',
+      family: 'lifecycle',
+      tooltip: null
+    },
+    free: {
+      label: 'Free',
+      tone: 'ok',
+      family: 'lifecycle',
+      tooltip: null
+    }
+  };
+
+  // Значение показывается прямо в бейдже: тултип не нужен, смысл объясняет легенда.
+  APP.retention = {
+    '0d': { label: '0 дней', tone: 'ok' },
+    '30d': { label: '30 дней', tone: 'warn' },
+    '55d': { label: '55 дней', tone: 'warn2' },
+    nzdr: { label: 'Not ZDR', tone: 'danger2' }
+  };
+
+  APP.tagIds = function (row) {
+    var out = [];
+    var policies = row.policies;
+    if (!policies) return out;
+
+    if (policies.providerPolicy === 'global') out.push('global');
+    if (policies.providerPolicy === 'training') out.push('training');
+    if (policies.vendorPolicy === 'meta-geo') out.push('meta');
+    if (policies.vendorPolicy === 'reflection-ua') out.push('ru');
+    if (policies.limitedTime) out.push('limited');
+    if (policies.isNew) out.push('new');
+    if (policies.isFree) out.push('free');
+
+    return out;
+  };
+
+  // Теги, по которым имеет смысл фильтровать: retention вынесен в отдельный селект.
+  APP.filterTags = ['global', 'training', 'meta', 'ru', 'limited', 'free', 'new'];
 })(window.APP = window.APP || {});
 
 </script>
@@ -1632,7 +1838,272 @@ table.grid tbody tr.group-row td {
 /* ==== data/models.js ==== */
 (function (APP) {
   'use strict';
-  // data: models -- filled by its package.
+
+  // Порядок массива = порядок исходной таблицы (по возрастанию est. requests/5ч).
+  APP.models = [
+    {
+      id: 'kimi-k3', name: 'Kimi K3', vendor: 'moonshot',
+      ctx: { in: 1000000, out: 1000000 }, released: '2026-07',
+      limits: { go: 15, plus: 60, reqGo: 98, reqPlus: 392 },
+      policies: { vendorPolicy: null, providerPolicy: 'none', training: false, retention: '0d', limitedTime: false, isNew: false, isFree: false },
+      profile: { use: 'Предыдущее поколение; только ради 1M выхода', scores: { routine: 4, simple: 7, medium: 8, hard: 6, arch: 6, long: 5 } }
+    },
+    {
+      id: 'gemini-4-argon', name: 'Gemini 4 Argon', vendor: 'google',
+      ctx: { in: 1000000, out: 65536 }, released: '2026-09',
+      limits: { go: 15, plus: 60, reqGo: 142, reqPlus: 566 },
+      policies: { vendorPolicy: null, providerPolicy: 'none', training: false, retention: '55d', limitedTime: false, isNew: false, isFree: false },
+      profile: { use: 'Архитектура, сложные разборы, редкие дорогие задачи', scores: { routine: 4, simple: 9, medium: 9, hard: 8, arch: 10, long: 8 } }
+    },
+    {
+      id: 'qwen3-8-max', name: 'Qwen3.8 Max', vendor: 'alibaba',
+      ctx: { in: 1000000, out: 131072 }, released: '2026-09',
+      limits: { go: 15, plus: 60, reqGo: 162, reqPlus: 647 },
+      policies: { vendorPolicy: null, providerPolicy: 'none', training: false, retention: '0d', limitedTime: false, isNew: false, isFree: false },
+      profile: { use: 'Средний код, миграции, большой контекст', scores: { routine: 5, simple: 8, medium: 8, hard: 7, arch: 8, long: 6 } }
+    },
+    {
+      id: 'grok-4-7', name: 'Grok 4.7', vendor: 'xai',
+      ctx: { in: 500000, out: 500000 }, released: '2026-09',
+      limits: { go: 15, plus: 60, reqGo: 169, reqPlus: 676 },
+      policies: { vendorPolicy: null, providerPolicy: 'none', training: false, retention: '30d', limitedTime: false, isNew: false, isFree: false },
+      profile: { use: 'Большой выход: генерация файлов, разбор логов', scores: { routine: 5, simple: 8, medium: 8, hard: 7, arch: 7, long: 7 } }
+    },
+    {
+      id: 'glm-5-4', name: 'GLM-5.4', vendor: 'zai',
+      ctx: { in: 1000000, out: 131072 }, released: '2026-12',
+      limits: { go: 15, plus: 60, reqGo: 198, reqPlus: 792 },
+      policies: { vendorPolicy: null, providerPolicy: 'none', training: false, retention: '0d', limitedTime: false, isNew: true, isFree: false },
+      profile: { use: 'Свежая agentic-модель: терминал, автономные прогоны', scores: { routine: 6, simple: 8, medium: 8, hard: 8, arch: 7, long: 8 } }
+    },
+    {
+      id: 'qwen4-max', name: 'Qwen4 Max', vendor: 'alibaba',
+      ctx: { in: 1000000, out: 262144 }, released: '2026-11',
+      limits: { go: 15, plus: 60, reqGo: 463, reqPlus: 1850 },
+      policies: { vendorPolicy: null, providerPolicy: 'none', training: false, retention: '0d', limitedTime: false, isNew: false, isFree: false },
+      profile: { use: 'Агентные задачи, смешанные языки, длинные файлы', scores: { routine: 5, simple: 8, medium: 8, hard: 8, arch: 8, long: 8 } }
+    },
+    {
+      id: 'kimi-k3-1-pro', name: 'Kimi K3.1 Pro', vendor: 'moonshot',
+      ctx: { in: 1000000, out: 1000000 }, released: '2026-10',
+      limits: { go: 60, plus: 120, reqGo: 588, reqPlus: 1180 },
+      policies: { vendorPolicy: null, providerPolicy: 'none', training: false, retention: '0d', limitedTime: false, isNew: false, isFree: false },
+      profile: { use: 'Длинные агентные прогоны, крупные репозитории', scores: { routine: 6, simple: 9, medium: 8, hard: 8, arch: 9, long: 10 } }
+    },
+    {
+      id: 'minimax-m4', name: 'MiniMax M4', vendor: 'minimax',
+      ctx: { in: 1000000, out: 262144 }, released: '2026-12',
+      limits: { go: 15, plus: 60, reqGo: 790, reqPlus: 3160 },
+      policies: { vendorPolicy: null, providerPolicy: 'none', training: false, retention: '0d', limitedTime: false, isNew: true, isFree: false },
+      profile: { use: 'Длинный код, многофайловые изменения', scores: { routine: 6, simple: 8, medium: 8, hard: 7, arch: 7, long: 7 } }
+    },
+    {
+      id: 'deepseek-v4-pro', name: 'DeepSeek V4 Pro', vendor: 'deepseek',
+      ctx: { in: 1000000, out: 393216 }, released: '2026-08',
+      limits: { go: 15, plus: 60, reqGo: 1040, reqPlus: 4180 },
+      policies: { vendorPolicy: null, providerPolicy: 'global', training: false, retention: '0d', limitedTime: false, isNew: false, isFree: false },
+      profile: { use: 'Патчи под тесты, багфиксинг по тикету', scores: { routine: 6, simple: 8, medium: 9, hard: 7, arch: 6, long: 6 } }
+    },
+    {
+      id: 'step-5', name: 'Step 5', vendor: 'stepfun',
+      ctx: { in: 1000000, out: 65536 }, released: '2026-11',
+      limits: { go: 60, plus: 180, reqGo: 1700, reqPlus: 5110 },
+      policies: { vendorPolicy: null, providerPolicy: 'none', training: false, retention: '0d', limitedTime: true, isNew: true, isFree: false },
+      profile: { use: 'Кодинг и ревью при большом лимите', scores: { routine: 7, simple: 8, medium: 8, hard: 7, arch: 7, long: 7 } }
+    },
+    {
+      id: 'gpt-5-6-luna', name: 'GPT-5.6 Luna', vendor: 'openai',
+      ctx: { in: 1100000, out: 131072 }, released: '2026-06',
+      limits: { go: 15, plus: 60, reqGo: 2050, reqPlus: 8200 },
+      policies: { vendorPolicy: null, providerPolicy: 'none', training: false, retention: '30d', limitedTime: false, isNew: false, isFree: false },
+      profile: { use: 'Точечные исправления, SWE по описанию', scores: { routine: 8, simple: 8, medium: 8, hard: 7, arch: 6, long: 6 } }
+    },
+    {
+      id: 'glm-5-3', name: 'GLM-5.3', vendor: 'zai',
+      ctx: { in: 1000000, out: 131072 }, released: '2026-08',
+      limits: { go: 200, plus: 400, reqGo: 2640, reqPlus: 5280 },
+      policies: { vendorPolicy: null, providerPolicy: 'none', training: false, retention: '0d', limitedTime: false, isNew: false, isFree: false },
+      profile: { use: 'Основная модель на день: код, ревью, миграции', scores: { routine: 9, simple: 9, medium: 9, hard: 8, arch: 8, long: 8 } }
+    },
+    {
+      id: 'hy4', name: 'Hy4', vendor: 'tencent',
+      ctx: { in: 1000000, out: 65536 }, released: '2026-11',
+      limits: { go: 60, plus: 240, reqGo: 2710, reqPlus: 10800 },
+      policies: { vendorPolicy: null, providerPolicy: 'none', training: false, retention: '0d', limitedTime: false, isNew: false, isFree: false },
+      profile: { use: 'Агентные прогоны средней длины', scores: { routine: 7, simple: 8, medium: 8, hard: 7, arch: 7, long: 7 } }
+    },
+    {
+      id: 'minimax-m3', name: 'MiniMax-M3', vendor: 'minimax',
+      ctx: { in: 1000000, out: 524288 }, released: '2026-06',
+      limits: { go: 60, plus: 180, reqGo: 3210, reqPlus: 9620 },
+      policies: { vendorPolicy: null, providerPolicy: 'none', training: false, retention: '0d', limitedTime: false, isNew: false, isFree: false },
+      profile: { use: 'Только под дешёвый очень длинный выход', scores: { routine: 7, simple: 6, medium: 6, hard: 5, arch: 5, long: 6 } }
+    },
+    {
+      id: 'mimo-v2-6-pro', name: 'MiMo-V2.6-Pro', vendor: 'xiaomi',
+      ctx: { in: 1000000, out: 131072 }, released: '2026-09',
+      limits: { go: 15, plus: 60, reqGo: 3260, reqPlus: 13000 },
+      policies: { vendorPolicy: null, providerPolicy: 'none', training: false, retention: '0d', limitedTime: false, isNew: false, isFree: false },
+      profile: { use: 'Алгоритмика, олимпиадные задачи', scores: { routine: 7, simple: 9, medium: 8, hard: 7, arch: 6, long: 6 } }
+    },
+    {
+      id: 'claude-haiku-5-5', name: 'Claude Haiku 5.5', vendor: 'anthropic',
+      ctx: { in: 1000000, out: 131072 }, released: '2026-10',
+      limits: { go: 15, plus: 60, reqGo: 3850, reqPlus: 15400 },
+      policies: { vendorPolicy: null, providerPolicy: 'none', training: false, retention: '30d', limitedTime: false, isNew: false, isFree: false },
+      profile: { use: 'Аккуратные правки, конвенции, ревью', scores: { routine: 8, simple: 9, medium: 8, hard: 8, arch: 7, long: 7 } }
+    },
+    {
+      id: 'minimax-m3-1-flash', name: 'MiniMax M3.1 Flash', vendor: 'minimax',
+      ctx: { in: 1000000, out: 524288 }, released: '2026-09',
+      limits: { go: 20, plus: 80, reqGo: 3880, reqPlus: 15500 },
+      policies: { vendorPolicy: null, providerPolicy: 'none', training: false, retention: '0d', limitedTime: false, isNew: false, isFree: false },
+      profile: { use: 'Очень длинный выход, большие файлы', scores: { routine: 8, simple: 9, medium: 8, hard: 7, arch: 6, long: 6 } }
+    },
+    {
+      id: 'gpt-6-luna', name: 'GPT-6 Luna', vendor: 'openai',
+      ctx: { in: 1050000, out: 131072 }, released: '2026-09',
+      limits: { go: 15, plus: 60, reqGo: 4230, reqPlus: 16900 },
+      policies: { vendorPolicy: null, providerPolicy: 'none', training: false, retention: '30d', limitedTime: false, isNew: false, isFree: false },
+      profile: { use: 'Дешёвая рутина, mergeable-правки', scores: { routine: 8, simple: 8, medium: 8, hard: 7, arch: 6, long: 7 } }
+    },
+    {
+      id: 'qwen3-7-plus', name: 'Qwen3.7 Plus', vendor: 'alibaba',
+      ctx: { in: 1000000, out: 131072 }, released: '2026-05',
+      limits: { go: 60, plus: 180, reqGo: 4310, reqPlus: 12900 },
+      policies: { vendorPolicy: null, providerPolicy: 'none', training: false, retention: '0d', limitedTime: false, isNew: false, isFree: false },
+      profile: { use: 'Бюджетный Qwen на больший лимит', scores: { routine: 7, simple: 7, medium: 7, hard: 6, arch: 6, long: 7 } }
+    },
+    {
+      id: 'qwen3-8-flash', name: 'Qwen3.8 Flash', vendor: 'alibaba',
+      ctx: { in: 1000000, out: 131072 }, released: '2026-08',
+      limits: { go: 30, plus: 90, reqGo: 5400, reqPlus: 16200 },
+      policies: { vendorPolicy: null, providerPolicy: 'none', training: false, retention: '0d', limitedTime: false, isNew: false, isFree: false },
+      profile: { use: 'Массовые мелкие правки, скрипты', scores: { routine: 8, simple: 8, medium: 7, hard: 6, arch: 5, long: 6 } }
+    },
+    {
+      id: 'glm-5-3-flash', name: 'GLM-5.3-Flash', vendor: 'zai',
+      ctx: { in: 1000000, out: 131072 }, released: '2026-08',
+      limits: { go: 60, plus: 180, reqGo: 6320, reqPlus: 18900 },
+      policies: { vendorPolicy: null, providerPolicy: 'none', training: false, retention: '0d', limitedTime: false, isNew: false, isFree: false },
+      profile: { use: 'Дешёвый объём: boilerplate, массовые правки', scores: { routine: 9, simple: 9, medium: 8, hard: 7, arch: 6, long: 7 } }
+    },
+    {
+      id: 'longcat-2-5', name: 'LongCat-2.5', vendor: 'meituan',
+      ctx: { in: 1000000, out: 262144 }, released: '2026-11',
+      limits: { go: 60, plus: 240, reqGo: 11400, reqPlus: 45700 },
+      policies: { vendorPolicy: null, providerPolicy: 'global', training: false, retention: '0d', limitedTime: false, isNew: false, isFree: false },
+      profile: { use: 'Дешёвый объём, тесты, документация', scores: { routine: 8, simple: 8, medium: 7, hard: 6, arch: 5, long: 6 } }
+    },
+    {
+      id: 'mimo-v2-6-flash', name: 'MiMo-V2.6-Flash', vendor: 'xiaomi',
+      ctx: { in: 1000000, out: 131072 }, released: '2026-09',
+      limits: { go: 60, plus: 120, reqGo: 30100, reqPlus: 60200 },
+      policies: { vendorPolicy: null, providerPolicy: 'none', training: false, retention: '0d', limitedTime: false, isNew: false, isFree: false },
+      profile: { use: 'Самый дешёвый объём после Hy4 flash', scores: { routine: 9, simple: 8, medium: 7, hard: 6, arch: 5, long: 6 } }
+    },
+    {
+      id: 'deepseek-v4-1-flash', name: 'DeepSeek V4.1 Flash 1017', vendor: 'deepseek',
+      ctx: { in: 1000000, out: 393216 }, released: '2026-10',
+      limits: { go: 100, plus: 200, reqGo: 43300, reqPlus: 86700 },
+      policies: { vendorPolicy: null, providerPolicy: 'global', training: false, retention: '0d', limitedTime: false, isNew: false, isFree: false },
+      profile: { use: 'Универсальный «рабочий конь»: рефакторинг, тесты, CI', scores: { routine: 10, simple: 9, medium: 8, hard: 8, arch: 8, long: 8 } }
+    },
+    {
+      id: 'muse-spark-1-2', name: 'Muse Spark 1.2 Contributor', vendor: 'meta',
+      ctx: { in: 1000000, out: 131072 }, released: '2026-06',
+      limits: { go: 60, plus: 120, reqGo: 45300, reqPlus: 90600 },
+      policies: { vendorPolicy: 'meta-geo', providerPolicy: 'training', training: true, retention: 'nzdr', limitedTime: false, isNew: false, isFree: false },
+      profile: { use: 'Дёшево, но данные идут в обучение', scores: { routine: 7, simple: 7, medium: 7, hard: 6, arch: 5, long: 6 } }
+    },
+    {
+      id: 'muse-spark-1-3', name: 'Muse Spark 1.3 Contributor', vendor: 'meta',
+      ctx: { in: 1000000, out: 943718 }, released: '2026-08',
+      limits: { go: 60, plus: 120, reqGo: 45300, reqPlus: 90600 },
+      policies: { vendorPolicy: 'meta-geo', providerPolicy: 'training', training: true, retention: 'nzdr', limitedTime: false, isNew: false, isFree: false },
+      profile: { use: 'Огромный выход + низкая цена, без ZDR', scores: { routine: 7, simple: 7, medium: 7, hard: 6, arch: 6, long: 6 } }
+    },
+    {
+      id: 'hy4-flash', name: 'Hy4 flash', vendor: 'tencent',
+      ctx: { in: 1000000, out: 65536 }, released: '2026-12',
+      limits: { go: 100, plus: 200, reqGo: 60700, reqPlus: 121000 },
+      policies: { vendorPolicy: null, providerPolicy: 'none', training: false, retention: '0d', limitedTime: false, isNew: true, isFree: false },
+      profile: { use: 'Максимально дешёвый объём: линтеры, тесты', scores: { routine: 10, simple: 8, medium: 7, hard: 6, arch: 5, long: 6 } }
+    },
+    {
+      id: 'beam-contributor', name: 'Beam Contributor', vendor: 'reflection',
+      ctx: { in: 1000000, out: 131072 }, released: '2026-11',
+      limits: null,
+      policies: { vendorPolicy: 'reflection-ua', providerPolicy: 'training', training: true, retention: '30d', limitedTime: true, isNew: true, isFree: true },
+      profile: { use: 'Бесплатно в обмен на обучение; недоступна в РФ', scores: { routine: null, simple: null, medium: null, hard: null, arch: null, long: null } }
+    },
+    {
+      id: 'iceman-contributor-free', name: 'Iceman Contributor Free', vendor: 'stealth',
+      ctx: { in: 262144, out: 131072 }, released: '2026-11',
+      limits: null,
+      policies: { vendorPolicy: null, providerPolicy: 'none', training: true, retention: 'nzdr', limitedTime: true, isNew: false, isFree: true },
+      profile: { use: 'Бесплатный stealth-эксперимент', scores: { routine: null, simple: null, medium: null, hard: null, arch: null, long: null } }
+    },
+    {
+      id: 'muse-ember-1-1-free', name: 'Muse Ember 1.1 Free', vendor: 'meta',
+      ctx: { in: 1000000, out: 276480 }, released: '2026-12',
+      limits: null,
+      policies: { vendorPolicy: 'meta-geo', providerPolicy: 'none', training: false, retention: '30d', limitedTime: true, isNew: true, isFree: true },
+      profile: { use: 'Бесплатно, Meta, ограничения по регионам', scores: { routine: null, simple: null, medium: null, hard: null, arch: null, long: null } }
+    },
+    {
+      id: 'subq-savant-1-4-free', name: 'SubQ Savant 1.4 Free', vendor: 'subq',
+      ctx: { in: 4200000, out: 4200000 }, released: '2026-12',
+      limits: null,
+      policies: { vendorPolicy: null, providerPolicy: 'none', training: false, retention: 'nzdr', limitedTime: true, isNew: true, isFree: true },
+      profile: { use: 'Бесплатно, космический контекст 4.2M', scores: { routine: null, simple: null, medium: null, hard: null, arch: null, long: null } }
+    }
+  ];
+
+  var PRICE_GO = 10;
+  var PRICE_PLUS = 40;
+  var PRICE_GROWTH = 4;
+
+  // Вызывается повторно после загрузки цен: часть полей зависит от прайса.
+  APP.recomputeModels = function () {
+    APP.models.forEach(function (model) {
+      model.vendorName = APP.vendorName(model.vendor);
+      var limits = model.limits;
+
+      if (!limits) {
+        model.isFree = true;
+        model.grow = null;
+        model.eff = null;
+        model.qgrow = null;
+        model.tokGo = null;
+        model.tokPlus = null;
+        model.levGo = null;
+        model.levPlus = null;
+        return;
+      }
+
+      model.isFree = false;
+      model.grow = limits.plus / limits.go;
+      model.qgrow = limits.reqPlus / limits.reqGo;
+      model.eff = model.grow / PRICE_GROWTH;
+      model.levGo = limits.go / PRICE_GO;
+      model.levPlus = limits.plus / PRICE_PLUS;
+
+      var blended = model.priceIn === null || model.priceIn === undefined
+        ? null
+        : 0.8 * model.priceIn + 0.2 * model.priceOut;
+
+      model.tokGo = blended ? limits.go / blended : null;
+      model.tokPlus = blended ? limits.plus / blended : null;
+    });
+  };
+
+  APP.modelById = {};
+  APP.models.forEach(function (model) {
+    APP.modelById[model.id] = model;
+  });
+
+  APP.recomputeModels();
 })(window.APP = window.APP || {});
 
 </script>
@@ -1640,7 +2111,285 @@ table.grid tbody tr.group-row td {
 /* ==== data/benchmarks.js ==== */
 (function (APP) {
   'use strict';
-  // data: benchmarks -- filled by its package.
+
+  APP.bench = {
+    aa: {
+      short: 'AA v5',
+      name: 'Artificial Analysis Intelligence Index v5.0.2',
+      what: 'Композит из девяти независимых тестов: знания, кодинг, наука и общие знания, по 25% на блок.',
+      year: 2026,
+      harness: '9 прогонов, 60% закрытых наборов',
+      scale: '0–100',
+      higherBetter: true,
+      caveats: 'Не сравнивать с v4.x — другая шкала.',
+      url: 'https://artificialanalysis.ai/evaluations/artificial-analysis-intelligence-index',
+      bands: [45, 38, 32, 26]
+    },
+    vals: {
+      short: 'Vals',
+      name: 'Vals Index',
+      what: 'Сводный индекс Vals AI по инженерным и агентным задачам.',
+      year: 2026,
+      harness: 'собственный harness Vals',
+      scale: '0–100',
+      higherBetter: true,
+      caveats: 'Ближе к работе в агенте, чем к «интеллекту» в чистом виде.',
+      url: 'https://www.vals.ai/benchmarks/vals_index',
+      bands: [62, 57, 52, 47]
+    },
+    aci: {
+      short: 'ACI',
+      name: 'Agentic Coding Index',
+      what: 'Агрегат DeepSWE, Terminal-Bench, FrontierCode, Code Migration, SRE-Bench, SWE-bench Pro и Code Arena.',
+      year: 2026,
+      harness: 'смешанный, с приведением шкал',
+      scale: '0–100',
+      higherBetter: true,
+      caveats: 'Часть оценок восстановлена статистически, а не измерена напрямую.',
+      url: 'https://ai-leaderboard.dev/',
+      bands: [75, 65, 56, 49]
+    },
+    ba: {
+      short: 'BenchAlign',
+      name: 'BenchAlign coding (BenchLM v6.0)',
+      what: 'Взвешенный агрегат примерно 35 кодинг-бенчмарков: репозиторные задачи, фронтенд, SQL, поиск багов.',
+      year: 2026,
+      harness: 'калибровочная модель поверх опубликованных замеров',
+      scale: '0–100',
+      higherBetter: true,
+      caveats: 'Это синтез, а не единый прогон; вес компонентов меняется.',
+      url: 'https://benchlm.ai/coding',
+      bands: [75, 66, 58, 50]
+    },
+    swe: {
+      short: 'SWE-V',
+      name: 'SWE-bench Verified',
+      what: '500 реальных GitHub-issue: модель должна предложить патч, который проходит тесты репозитория.',
+      year: 2024,
+      harness: 'mini-SWE-agent, только bash',
+      scale: '0–100%',
+      higherBetter: true,
+      caveats: 'Насыщен: лидеры 96–97%, новые прогоны прекращены с 09.2026.',
+      url: 'https://www.vals.ai/benchmarks/swebench',
+      bands: [93, 88, 82, 75]
+    },
+    swep: {
+      short: 'SWE-Pro',
+      name: 'SWE-bench Pro',
+      what: '731 задача из 41 репозитория, long-horizon; лицензии с копилефтом защищают от контаминации.',
+      year: 2025,
+      harness: 'SWE-Agent',
+      scale: '0–100%',
+      higherBetter: true,
+      caveats: 'Заметно тяжелее Verified: топовые результаты 55–70%.',
+      url: 'https://labs.scale.com/leaderboard/swe_bench_pro',
+      bands: [65, 55, 45, 35]
+    },
+    lcb: {
+      short: 'LCB v6',
+      name: 'LiveCodeBench v6',
+      what: 'Соревновательное программирование на свежих задачах LeetCode, Codeforces и ICPC.',
+      year: 2024,
+      harness: 'pass@1, обновляемый набор',
+      scale: '0–100%',
+      higherBetter: true,
+      caveats: 'У многих моделей — калибровочная оценка, а не прямой прогон.',
+      url: 'https://livecodebench.github.io/',
+      bands: [96, 93, 90, 86]
+    },
+    ds: {
+      short: 'DeepSWE',
+      name: 'DeepSWE v1.1',
+      what: '113 новых long-horizon задач в TypeScript, Go, Python, JavaScript и Rust с поведенческими проверками.',
+      year: 2026,
+      harness: 'MiniSWE-Agent',
+      scale: '0–100%',
+      higherBetter: true,
+      caveats: 'Задачи написаны с нуля, чтобы снизить контаминацию.',
+      url: 'https://deepswe.datasets.swebench.com/',
+      bands: [75, 68, 60, 50]
+    },
+    tb: {
+      short: 'TB 4.1',
+      name: 'Terminal-Bench 4.1',
+      what: '66 тяжёлых задач в контейнере: софт, ML, наука, безопасность, эксплуатация.',
+      year: 2026,
+      harness: 'агентная обвязка, 5 попыток на задачу',
+      scale: '0–100%',
+      higherBetter: true,
+      caveats: 'Версия 4.1 — те же задачи с укреплёнными проверками.',
+      url: 'https://www.tbench.ai/',
+      bands: [50, 40, 35, 28]
+    },
+    tb0: {
+      short: 'TB 4.0',
+      name: 'Terminal-Bench 4.0',
+      what: 'Тот же набор из 66 задач до ужесточения проверок; шире покрытие моделей.',
+      year: 2026,
+      harness: 'агентная обвязка, 5 попыток на задачу',
+      scale: '0–100%',
+      higherBetter: true,
+      caveats: 'Более мягкие проверки, чем 4.1; напрямую с 4.1 не смешивать.',
+      url: 'https://www.tbench.ai/',
+      bands: [50, 40, 35, 28]
+    },
+    fc: {
+      short: 'FrontierCode',
+      name: 'FrontierCode 2.0',
+      what: '132 задачи в реальных открытых репозиториях; оценивается, вмёржил бы мейнтейнер изменение.',
+      year: 2026,
+      harness: 'Devin CLI / Claude Code, судейская рубрика',
+      scale: '0–100%',
+      higherBetter: true,
+      caveats: 'Самый близкий к продакшену замер качества кода; абсолютные значения низкие.',
+      url: 'https://cognition.com/frontiercode',
+      bands: [25, 20, 16, 12]
+    },
+    gpqa: {
+      short: 'GPQA-D',
+      name: 'GPQA Diamond',
+      what: 'Вопросы уровня аспирантуры по физике, химии и биологии, устойчивые к поиску в интернете.',
+      year: 2024,
+      harness: 'Epoch AI, один прогон',
+      scale: '0–100%',
+      higherBetter: true,
+      caveats: 'Случайное угадывание даёт около 25%.',
+      url: 'https://epoch.ai/benchmarks/gpqa-diamond',
+      bands: [93, 91, 88, 84]
+    },
+    aime: {
+      short: 'AIME',
+      name: 'AIME 2025/2026',
+      what: 'Олимпиадная математика: многошаговые выводы без внешних инструментов.',
+      year: 2026,
+      harness: 'один прогон, фиксированный набор',
+      scale: '0–100%',
+      higherBetter: true,
+      caveats: 'Сильно зависит от бюджета рассуждения.',
+      url: 'https://epoch.ai/benchmarks',
+      bands: [96, 93, 90, 85]
+    },
+    lb: {
+      short: 'LiveBench',
+      name: 'LiveBench 2.0 · Reasoning',
+      what: 'Логика, теория разума, пространственные задачи и навигация; набор обновляется.',
+      year: 2026,
+      harness: 'автоматическая проверка по эталону',
+      scale: '0–100%',
+      higherBetter: true,
+      caveats: 'Релизы несравнимы между собой: счёт привязан к дате набора.',
+      url: 'https://livebench.ai/',
+      bands: [90, 85, 80, 74]
+    },
+    hle: {
+      short: 'HLE',
+      name: 'HLE-Diamond',
+      what: 'Уточнённая версия Humanity’s Last Exam: 1000 вопросов, половина на рассуждение, половина на знания.',
+      year: 2026,
+      harness: 'без инструментов, pass@1',
+      scale: '0–100%',
+      higherBetter: true,
+      caveats: 'Заменяет исходный HLE; результаты несравнимы со старой версией.',
+      url: 'https://artificialanalysis.ai/evaluations',
+      bands: [45, 38, 30, 22]
+    },
+    mcp: {
+      short: 'MCP Atlas',
+      name: 'MCP Atlas',
+      what: 'Работа с инструментами через Model Context Protocol: выбор, вызов и обработка ответов.',
+      year: 2026,
+      harness: 'агентный прогон по MCP-серверам',
+      scale: '0–100%',
+      higherBetter: true,
+      caveats: 'Проверяет тулинг, а не качество кода.',
+      url: 'https://modelcomp.vercel.app/',
+      bands: [85, 75, 65, 55]
+    },
+    osworld: {
+      short: 'OSWorld',
+      name: 'OSWorld 2.1',
+      what: 'Управление рабочим столом и приложениями через скриншоты и ввод.',
+      year: 2026,
+      harness: 'виртуальная машина, пошаговые проверки',
+      scale: '0–100%',
+      higherBetter: true,
+      caveats: 'Мультимодальный замер; текстовые модели могут не участвовать.',
+      url: 'https://os-world.github.io/',
+      bands: [80, 70, 60, 50]
+    },
+    arena: {
+      short: 'Arena',
+      name: 'Code Arena Elo',
+      what: 'Слепые парные сравнения ответов на кодинг-задачах, рейтинг Эло.',
+      year: 2026,
+      harness: 'голосование людей и судей',
+      scale: 'Elo',
+      higherBetter: true,
+      caveats: 'Субъективная метрика; состав аудитории влияет на рейтинг.',
+      url: 'https://arena.ai/',
+      bands: [1500, 1400, 1300, 1200]
+    },
+    fmath: {
+      short: 'FrontierMath',
+      name: 'FrontierMath (tiers 1–3)',
+      what: 'Исследовательская математика, задачи которых нет в открытом доступе.',
+      year: 2024,
+      harness: 'Epoch AI, автоматическая проверка',
+      scale: '0–100%',
+      higherBetter: true,
+      caveats: 'Очень низкие абсолютные значения даже у лидеров.',
+      url: 'https://epoch.ai/frontiermath',
+      bands: [60, 45, 30, 15]
+    },
+    mmlu: {
+      short: 'MMLU-Pro',
+      name: 'MMLU-Pro',
+      what: 'Усложнённый MMLU: 10 вариантов ответа вместо 4, больше рассуждений.',
+      year: 2024,
+      harness: 'multiple choice',
+      scale: '0–100%',
+      higherBetter: true,
+      caveats: 'Частично насыщен, различает модели слабо.',
+      url: 'https://huggingface.co/datasets/TIGER-Lab/MMLU-Pro',
+      bands: [92, 88, 84, 78]
+    },
+    vibe: {
+      short: 'Vibe Code',
+      name: 'Vibe Code Bench v1.1',
+      what: 'Сборка полноценных веб-приложений по описанию в среде, близкой к продакшену.',
+      year: 2026,
+      harness: 'Vals AI, проверка работоспособности',
+      scale: '0–100%',
+      higherBetter: true,
+      caveats: 'Оценивает конечный продукт, а не отдельный патч.',
+      url: 'https://www.vals.ai/benchmarks',
+      bands: [60, 45, 30, 15]
+    }
+  };
+
+  APP.benchOrder = [
+    'aa', 'vals', 'aci', 'ba',
+    'swe', 'swep', 'lcb', 'ds',
+    'tb', 'tb0', 'fc',
+    'gpqa', 'aime', 'lb',
+    'hle', 'mcp', 'osworld', 'arena', 'fmath', 'mmlu', 'vibe'
+  ];
+
+  Object.keys(APP.bench).forEach(function (id) {
+    var bench = APP.bench[id];
+    bench.id = id;
+    bench.tip = {
+      title: bench.name,
+      body: [
+        bench.what,
+        'Год: ' + bench.year + ' · ' + bench.harness,
+        'Шкала: ' + bench.scale + '. ' + bench.caveats
+      ],
+      link: { href: bench.url, label: 'Источник' }
+    };
+  });
+
+  APP.benchCount = APP.benchOrder.length;
 })(window.APP = window.APP || {});
 
 </script>
@@ -1648,7 +2397,104 @@ table.grid tbody tr.group-row td {
 /* ==== data/prices.js ==== */
 (function (APP) {
   'use strict';
-  // data: prices -- filled by its package.
+
+  // Цены OpenCode — из таблицы баланса (console/go#pricing).
+  // Прямые цены вендоров и OpenRouter добавляются файлами вендоров.
+  var DATE = '2026-12-10';
+  var SRC = 'opencode.ai/console/go';
+
+  var OPENCODE = {
+    'kimi-k3': [3, 15],
+    'gemini-4-argon': [4, 20],
+    'qwen3-8-max': [2, 6],
+    'grok-4-7': [2, 6],
+    'glm-5-4': [1.4, 4.4],
+    'qwen4-max': [1.5, 4.5],
+    'kimi-k3-1-pro': [2, 10],
+    'minimax-m4': [0.8, 3.1],
+    'deepseek-v4-pro': [0.66, 1.98],
+    'step-5': [1, 2.7],
+    'gpt-5-6-luna': [0.2, 1.2],
+    'glm-5-3': [1.4, 4.4],
+    hy4: [0.834, 2.501],
+    'minimax-m3': [0.3, 1.2],
+    'mimo-v2-6-pro': [0.435, 0.87],
+    'claude-haiku-5-5': [0.1, 0.5],
+    'minimax-m3-1-flash': [0.15, 0.6],
+    'gpt-6-luna': [0.1, 0.5],
+    'qwen3-7-plus': [0.4, 1.6],
+    'qwen3-8-flash': [0.15, 0.47],
+    'glm-5-3-flash': [0.15, 0.5],
+    'longcat-2-5': [0.3, 1.2],
+    'mimo-v2-6-flash': [0.14, 0.28],
+    'deepseek-v4-1-flash': [0.15, 0.6],
+    'muse-spark-1-2': [0.1, 0.2],
+    'muse-spark-1-3': [0.1, 0.2],
+    'hy4-flash': [0.07, 0.281]
+  };
+
+  // Пиковые цены: будни 01:00–04:00 и 06:00–10:00 UTC.
+  var PEAK = {
+    'deepseek-v4-pro': [1.32, 3.96],
+    'deepseek-v4-1-flash': [0.3, 1.2]
+  };
+
+  var FREE = ['beam-contributor', 'iceman-contributor-free', 'muse-ember-1-1-free', 'subq-savant-1-4-free'];
+
+  APP.prices = [];
+
+  Object.keys(OPENCODE).forEach(function (modelId) {
+    var pair = OPENCODE[modelId];
+    var peak = PEAK[modelId] || null;
+    APP.prices.push({
+      modelId: modelId,
+      provider: 'opencode-go',
+      in: pair[0],
+      out: pair[1],
+      peakIn: peak ? peak[0] : null,
+      peakOut: peak ? peak[1] : null,
+      note: peak ? 'пиковые часы: ×2' : '',
+      src: SRC,
+      date: DATE
+    });
+  });
+
+  FREE.forEach(function (modelId) {
+    APP.prices.push({
+      modelId: modelId,
+      provider: 'opencode-go',
+      in: 0,
+      out: 0,
+      peakIn: null,
+      peakOut: null,
+      note: 'бесплатно',
+      src: SRC,
+      date: DATE
+    });
+  });
+
+  APP.priceIndex = Object.create(null);
+  APP.prices.forEach(function (row) {
+    if (!APP.priceIndex[row.modelId]) APP.priceIndex[row.modelId] = Object.create(null);
+    APP.priceIndex[row.modelId][row.provider] = row;
+  });
+
+  // Базовая цена модели — то, что списывается с баланса OpenCode.
+  APP.models.forEach(function (model) {
+    var base = APP.priceIndex[model.id] && APP.priceIndex[model.id]['opencode-go'];
+    model.priceIn = base ? base.in : null;
+    model.priceOut = base ? base.out : null;
+    model.peakIn = base ? base.peakIn : null;
+    model.peakOut = base ? base.peakOut : null;
+  });
+
+  APP.recomputeModels();
+
+  APP.priceRows = function (modelId) {
+    return APP.prices.filter(function (row) {
+      return row.modelId === modelId;
+    });
+  };
 })(window.APP = window.APP || {});
 
 </script>
@@ -1864,7 +2710,43 @@ table.grid tbody tr.group-row td {
 /* ==== ui/tags.js ==== */
 (function (APP) {
   'use strict';
-  // ui: tags -- filled by its package.
+
+  function retentionHtml(value) {
+    if (!value || !APP.retention[value]) return '';
+    var item = APP.retention[value];
+    return '<span class="tag-retention" data-retention="' + value + '">' + item.label + '</span>';
+  }
+
+  function tagsHtml(row) {
+    var ids = APP.tagIds(row);
+    if (!ids.length) return '';
+    return ids.map(function (id) {
+      var tag = APP.tags[id];
+      if (!tag) return '';
+      var cls = tag.tooltip ? 'tag has-tip' : 'tag';
+      return '<span class="' + cls + '" data-tag="' + id + '" data-tone="' + tag.tone + '">' +
+        APP.dom.esc(tag.label) + '</span>';
+    }).join('');
+  }
+
+  function badge(id) {
+    var tag = APP.tags[id];
+    if (!tag) return '';
+    return '<span class="tag" data-tone="' + tag.tone + '">' + APP.dom.esc(tag.label) + '</span>';
+  }
+
+  // После перерисовки таблицы подключаем тултипы к бейджам.
+  APP.onTableRendered = function (root) {
+    var nodes = root.querySelectorAll('.tag.has-tip');
+    Array.prototype.forEach.call(nodes, function (node) {
+      var tag = APP.tags[node.dataset.tag];
+      if (tag && tag.tooltip) APP.tooltip.attach(node, tag.tooltip);
+    });
+  };
+
+  APP.tagsHtml = tagsHtml;
+  APP.retentionHtml = retentionHtml;
+  APP.badge = badge;
 })(window.APP = window.APP || {});
 
 </script>
@@ -1872,7 +2754,131 @@ table.grid tbody tr.group-row td {
 /* ==== ui/filters.js ==== */
 (function (APP) {
   'use strict';
-  // ui: filters -- filled by its package.
+
+  function option(value, label, selected) {
+    return '<option value="' + APP.dom.esc(value) + '"' + (selected ? ' selected' : '') + '>' +
+      APP.dom.esc(label) + '</option>';
+  }
+
+  function attach(table, container, options) {
+    var opts = options || {};
+    var counterId = 'count-' + table.cfg.id;
+
+    var vendors = [];
+    table.rows.forEach(function (row) {
+      if (row.vendorName && vendors.indexOf(row.vendorName) === -1) vendors.push(row.vendorName);
+    });
+    vendors.sort(function (a, b) { return a.localeCompare(b, 'ru'); });
+
+    var chips = '';
+    if (opts.tags !== false) {
+      chips = '<span class="chips">' + (APP.filterTags || []).map(function (id) {
+        var tag = APP.tags[id];
+        if (!tag) return '';
+        return '<button type="button" class="chip" data-tag="' + id + '" aria-pressed="false">' +
+          APP.dom.esc(tag.label) + '</button>';
+      }).join('') + '</span>' +
+        '<span class="mode-toggle" role="group" aria-label="Режим фильтра по тегам">' +
+        '<button type="button" data-mode="or" class="active">ИЛИ</button>' +
+        '<button type="button" data-mode="and">И</button></span>';
+    }
+
+    var selects = '';
+    if (opts.training !== false) {
+      selects += '<select class="f-training" aria-label="Обучение">' +
+        option('', 'Обучение: любое') +
+        option('no', 'Только без обучения') +
+        option('yes', 'Только с обучением') +
+        '</select>';
+    }
+    if (opts.retention !== false) {
+      selects += '<select class="f-retention" aria-label="Хранение">' +
+        option('', 'Хранение: любое') +
+        '<option value="0d">0 дней</option>' +
+        '<option value="30d">30 дней</option>' +
+        '<option value="55d">55 дней</option>' +
+        '<option value="nzdr">Not ZDR</option>' +
+        '</select>';
+    }
+    if (opts.policy !== false) {
+      selects += '<select class="f-policy" aria-label="Настройка провайдера">' +
+        option('', 'Настройка: любая') +
+        option('none', 'Без настроек') +
+        option('global', 'Нужен Global') +
+        option('training', 'Нужно обучение') +
+        '</select>';
+    }
+
+    container.innerHTML =
+      '<div class="toolbar">' +
+      '<input type="search" class="f-q" placeholder="Поиск: модель, вендор, применение…">' +
+      '<select class="f-vendor" aria-label="Вендор">' +
+      option('', 'Все вендоры') +
+      vendors.map(function (name) { return option(name, name); }).join('') +
+      '</select>' +
+      chips +
+      selects +
+      '<button type="button" class="f-reset">Сбросить всё</button>' +
+      '<span class="count" id="' + counterId + '"></span>' +
+      '</div>';
+
+    table.cfg.counterId = counterId;
+
+    var q = container.querySelector('.f-q');
+    q.addEventListener('input', function () {
+      table.setFilter('q', q.value.trim().toLowerCase());
+    });
+
+    var vendor = container.querySelector('.f-vendor');
+    vendor.addEventListener('change', function () {
+      table.setFilter('vendor', vendor.value);
+    });
+
+    Array.prototype.forEach.call(container.querySelectorAll('.chip'), function (chip) {
+      chip.addEventListener('click', function () {
+        table.toggleTag(chip.dataset.tag);
+        chip.setAttribute('aria-pressed', table.state.tags.indexOf(chip.dataset.tag) !== -1 ? 'true' : 'false');
+      });
+    });
+
+    Array.prototype.forEach.call(container.querySelectorAll('.mode-toggle button'), function (button) {
+      button.addEventListener('click', function () {
+        Array.prototype.forEach.call(container.querySelectorAll('.mode-toggle button'), function (other) {
+          other.classList.toggle('active', other === button);
+        });
+        table.setTagMode(button.dataset.mode);
+      });
+    });
+
+    var training = container.querySelector('.f-training');
+    if (training) training.addEventListener('change', function () { table.setFilter('training', training.value); });
+
+    var retention = container.querySelector('.f-retention');
+    if (retention) retention.addEventListener('change', function () { table.setFilter('retention', retention.value); });
+
+    var policy = container.querySelector('.f-policy');
+    if (policy) policy.addEventListener('change', function () { table.setFilter('policy', policy.value); });
+
+    container.querySelector('.f-reset').addEventListener('click', function () {
+      q.value = '';
+      vendor.value = '';
+      if (training) training.value = '';
+      if (retention) retention.value = '';
+      if (policy) policy.value = '';
+      Array.prototype.forEach.call(container.querySelectorAll('.chip'), function (chip) {
+        chip.setAttribute('aria-pressed', 'false');
+      });
+      Array.prototype.forEach.call(container.querySelectorAll('.mode-toggle button'), function (button) {
+        button.classList.toggle('active', button.dataset.mode === 'or');
+      });
+      table.reset();
+    });
+
+    table.render();
+    return container;
+  }
+
+  APP.filters = { attach: attach };
 })(window.APP = window.APP || {});
 
 </script>
@@ -1896,7 +2902,217 @@ table.grid tbody tr.group-row td {
 /* ==== render/econ.limits.js ==== */
 (function (APP) {
   'use strict';
-  // render: econ.limits -- filled by its package.
+
+  var dom = APP.dom;
+
+  function pctText(value) {
+    return value === null || value === undefined ? '—' : Math.round(value * 100) + '%';
+  }
+
+  function growClass(value) {
+    if (value === null || value === undefined) return 'c-na';
+    if (value >= 3.9) return 'c-best';
+    if (value >= 2.9) return 'c-mid';
+    return 'c-weak';
+  }
+
+  function levText(value) {
+    if (value === null || value === undefined) return '—';
+    return '×' + Math.round(value * 10) / 10;
+  }
+
+  function policyText(model) {
+    var p = model.policies;
+    if (!p) return '—';
+    if (p.providerPolicy === 'global') return 'Global';
+    if (p.providerPolicy === 'training') return 'Обучение';
+    return 'по умолчанию';
+  }
+
+  function treesholdClass(model) {
+    return model.isFree ? 'c-na' : '';
+  }
+
+  function columns() {
+    return [
+      { key: 'name', label: 'Модель', type: 'text', name: true },
+      { key: 'vendorName', label: 'Вендор', type: 'text' },
+      {
+        key: 'priceIn', label: '$/1M вход', type: 'num',
+        sort: function (m) { return m.priceIn; },
+        cell: function (m) { return { text: dom.num(m.priceIn, 2), cls: m.isFree ? 'c-na' : '' }; }
+      },
+      {
+        key: 'priceOut', label: '$/1M выход', type: 'num',
+        sort: function (m) { return m.priceOut; },
+        cell: function (m) { return { text: dom.num(m.priceOut, 2), cls: m.isFree ? 'c-na' : '' }; }
+      },
+      {
+        key: 'go', label: 'Лимит Go', type: 'num',
+        sort: function (m) { return m.limits ? m.limits.go : null; },
+        cell: function (m) { return { text: m.isFree ? '∞' : dom.money(m.limits.go), cls: treesholdClass(m) }; }
+      },
+      {
+        key: 'plus', label: 'Лимит Plus', type: 'num',
+        sort: function (m) { return m.limits ? m.limits.plus : null; },
+        cell: function (m) { return { text: m.isFree ? '∞' : dom.money(m.limits.plus), cls: treesholdClass(m) }; }
+      },
+      {
+        key: 'grow', label: 'Рост лимита и токенов', type: 'num',
+        sort: function (m) { return m.grow; },
+        cell: function (m) { return { text: m.isFree ? '∞' : dom.ratio(m.grow), cls: treesholdClass(m) || growClass(m.grow) }; }
+      },
+      {
+        key: 'reqGo', label: 'Запросов / 5ч Go', type: 'num',
+        sort: function (m) { return m.limits ? m.limits.reqGo : null; },
+        cell: function (m) { return { text: m.isFree ? '∞' : dom.int(m.limits.reqGo), cls: treesholdClass(m) }; }
+      },
+      {
+        key: 'reqPlus', label: 'Запросов / 5ч Plus', type: 'num',
+        sort: function (m) { return m.limits ? m.limits.reqPlus : null; },
+        cell: function (m) { return { text: m.isFree ? '∞' : dom.int(m.limits.reqPlus), cls: treesholdClass(m) }; }
+      },
+      {
+        key: 'qgrow', label: 'Рост запросов', type: 'num',
+        sort: function (m) { return m.qgrow; },
+        cell: function (m) { return { text: m.isFree ? '∞' : dom.ratio(m.qgrow), cls: treesholdClass(m) || growClass(m.qgrow) }; }
+      },
+      {
+        key: 'eff', label: 'Эффективность Plus', type: 'num',
+        sort: function (m) { return m.eff; },
+        cell: function (m) { return { text: m.isFree ? '—' : pctText(m.eff), cls: treesholdClass(m) || growClass(m.grow) }; }
+      },
+      {
+        key: 'tokGo', label: '≈млн токенов Go', type: 'num',
+        sort: function (m) { return m.tokGo; },
+        cell: function (m) { return { text: m.isFree ? '∞' : dom.int(m.tokGo), cls: treesholdClass(m) }; }
+      },
+      {
+        key: 'tokPlus', label: '≈млн токенов Plus', type: 'num',
+        sort: function (m) { return m.tokPlus; },
+        cell: function (m) { return { text: m.isFree ? '∞' : dom.int(m.tokPlus), cls: treesholdClass(m) }; }
+      },
+      {
+        key: 'levGo', label: 'Плечо Go', type: 'num',
+        sort: function (m) { return m.levGo; },
+        cell: function (m) { return { text: m.isFree ? '∞' : levText(m.levGo), cls: treesholdClass(m) }; }
+      },
+      {
+        key: 'levPlus', label: 'Плечо Plus', type: 'num',
+        sort: function (m) { return m.levPlus; },
+        cell: function (m) { return { text: m.isFree ? '∞' : levText(m.levPlus), cls: treesholdClass(m) }; }
+      },
+      {
+        key: 'policy', label: 'Настройка', type: 'text',
+        sort: function (m) { return policyText(m); },
+        cell: function (m) { return { text: policyText(m) }; }
+      },
+      {
+        key: 'training', label: 'Обучение', type: 'text',
+        sort: function (m) { return m.policies && m.policies.training ? 1 : 0; },
+        cell: function (m) {
+          var on = m.policies && m.policies.training;
+          return { text: on ? 'да' : 'нет', cls: on ? 'c-bad' : '' };
+        }
+      },
+      {
+        key: 'retention', label: 'Хранение', type: 'text',
+        sort: function (m) { return m.policies ? m.policies.retention : null; },
+        cell: function (m) {
+          return { text: '', html: APP.retentionHtml(m.policies && m.policies.retention) };
+        }
+      }
+    ];
+  }
+
+  function renderKpis(root) {
+    var paid = APP.models.filter(function (m) { return !m.isFree; });
+    var maxLevGo = Math.max.apply(null, paid.map(function (m) { return m.levGo || 0; }));
+    var maxLevPlus = Math.max.apply(null, paid.map(function (m) { return m.levPlus || 0; }));
+
+    root.innerHTML =
+      '<div class="kpis">' +
+      '<div class="kpi"><div class="kpi-label">Go</div><div class="kpi-value">$10/мес</div>' +
+      '<div class="kpi-note">лимиты $15–$200 на модель</div></div>' +
+      '<div class="kpi"><div class="kpi-label">Go Plus</div><div class="kpi-value">$40/мес</div>' +
+      '<div class="kpi-note">лимиты $60–$400 на модель</div></div>' +
+      '<div class="kpi"><div class="kpi-label">Рост цены</div><div class="kpi-value">×4</div>' +
+      '<div class="kpi-note">+300% при переходе на Plus</div></div>' +
+      '<div class="kpi"><div class="kpi-label">Макс. плечо Go</div><div class="kpi-value">×' + Math.round(maxLevGo) + '</div>' +
+      '<div class="kpi-note">долларов использования на доллар подписки</div></div>' +
+      '<div class="kpi"><div class="kpi-label">Макс. плечо Plus</div><div class="kpi-value">×' + Math.round(maxLevPlus) + '</div>' +
+      '<div class="kpi-note">то же, но на плане за $40</div></div>' +
+      '</div>';
+  }
+
+  function renderGrowth(root) {
+    var paid = APP.models.filter(function (m) { return !m.isFree && m.grow !== null; });
+    var more = paid.filter(function (m) { return m.grow > 4.05; }).length;
+    var equal = paid.filter(function (m) { return m.grow >= 3.9 && m.grow <= 4.05; }).length;
+    var less = paid.length - more - equal;
+    var x3 = paid.filter(function (m) { return m.grow >= 2.9 && m.grow < 3.9; }).length;
+    var x2 = paid.filter(function (m) { return m.grow < 2.9; }).length;
+
+    var w1 = Math.round((equal / paid.length) * 100);
+    var w2 = Math.round((x3 / paid.length) * 100);
+    var w3 = Math.round((x2 / paid.length) * 100);
+
+    root.innerHTML =
+      '<h2 class="section-title">Прирост лимитов против роста цены</h2>' +
+      '<p>Цена растёт ровно <b>×4 (+300%)</b>. Лимит при этом растёт по-разному: ×4, ×3 или ×2. ' +
+      '«Эффективность Plus» — это прирост лимита, делённый на прирост цены: 100% значит, что вы получаете ' +
+      'ровно то, за что платите, 50% — вдвое меньше на доллар.</p>' +
+      '<div class="split">' +
+      '<div class="stat zero"><div class="stat-num">' + more + '</div>' +
+      '<div class="stat-title">дают больше, чем рост цены</div>' +
+      '<div class="small">Ни одна модель не обгоняет ×4. Максимум — ровно паритет.</div></div>' +
+      '<div class="stat eq"><div class="stat-num">' + equal + '</div>' +
+      '<div class="stat-title">соизмеримо (×4, 100%)</div>' +
+      '<div class="small">Платите ровно за то, что получаете.</div></div>' +
+      '<div class="stat low"><div class="stat-num">' + less + '</div>' +
+      '<div class="stat-title">дают меньше, чем рост цены</div>' +
+      '<div class="small">' + x3 + ' моделей — ×3 (75% от цены), ' + x2 + ' моделей — ×2 (50%).</div></div>' +
+      '</div>' +
+      '<div class="bar" title="Распределение платных моделей по приросту при переходе на Plus">' +
+      '<span class="b0">' + more + '</span>' +
+      '<span class="b1">' + equal + ' моделей · ×4 · платите ровно за то, что получаете</span>' +
+      '<span class="b2">' + x3 + ' · ×3</span>' +
+      '<span class="b3">' + x2 + ' · ×2</span>' +
+      '</div>' +
+      '<p class="small">Итого ' + paid.length + ' платных моделей: ' + more + ' / ' + equal + ' / ' + less + '.</p>' +
+      '<div class="note"><b>Вывод.</b> Go Plus ни разу не даёт <i>больше</i>, чем вы доплачиваете. ' +
+      'В лучшем случае — паритет. У моделей из группы ×2 эффективная цена токена на Plus вдвое выше, чем на Go: ' +
+      'дешевле остаться на Go и включать Extra Usage по факту перерасхода.</div>';
+  }
+
+  function init() {
+    var kpis = document.getElementById('econ-kpis');
+    var growth = document.getElementById('econ-growth');
+    var host = document.getElementById('econ-limits');
+    if (!host) return;
+
+    renderKpis(kpis);
+    renderGrowth(growth);
+
+    host.innerHTML =
+      '<h2 class="section-title">Таблица лимитов, токенов и плеча</h2>' +
+      '<p class="small">«≈млн токенов» — оценка объёма при смеси 80% вход / 20% выход. ' +
+      '«Плечо» — месячный лимит, делённый на цену плана: сколько долларов использования даёт каждый доллар подписки.</p>' +
+      APP.legend.compact() +
+      '<div id="econ-limits-toolbar"></div>' +
+      '<div id="econ-limits-table"></div>';
+
+    var table = APP.table.create({
+      id: 'econ-limits',
+      root: 'econ-limits-table',
+      data: APP.models,
+      columns: columns()
+    });
+
+    APP.filters.attach(table, document.getElementById('econ-limits-toolbar'));
+  }
+
+  APP.modules.push(init);
 })(window.APP = window.APP || {});
 
 </script>
