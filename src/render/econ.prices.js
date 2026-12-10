@@ -7,9 +7,27 @@
     return APP.providers[id] ? APP.providers[id].name : id;
   }
 
+  var KIND_LABEL = {
+    subscription: 'подписка',
+    payg: 'по токенам',
+    aggregator: 'агрегатор',
+    direct: 'напрямую'
+  };
+
+  function blended(inPrice, outPrice) {
+    return 0.8 * inPrice + 0.2 * outPrice;
+  }
+
   function rows() {
     return APP.prices.map(function (row) {
       var model = APP.modelById[row.modelId];
+      var base = APP.priceIndex[row.modelId] && APP.priceIndex[row.modelId]['opencode-go'];
+      var delta = null;
+      if (base && row.provider !== 'opencode-go' && base.in + base.out > 0) {
+        var baseBlend = blended(base.in, base.out);
+        if (baseBlend > 0) delta = blended(row.in, row.out) / baseBlend - 1;
+      }
+
       return {
         id: row.modelId + '@' + row.provider,
         modelId: row.modelId,
@@ -19,10 +37,12 @@
         ref: model ? !!model.ref : false,
         provider: row.provider,
         providerName: providerName(row.provider),
+        kind: KIND_LABEL[APP.providers[row.provider] ? APP.providers[row.provider].kind : ''] || '—',
         in: row.in,
         out: row.out,
         peakIn: row.peakIn,
         peakOut: row.peakOut,
+        delta: delta,
         note: row.note,
         src: row.src
       };
@@ -33,6 +53,7 @@
     return [
       { key: 'name', label: 'Модель', type: 'text', name: true },
       { key: 'providerName', label: 'Провайдер', type: 'text' },
+      { key: 'kind', label: 'Тип', type: 'text' },
       {
         key: 'in', label: '$/1M вход', type: 'num',
         sort: function (row) { return row.in; },
@@ -56,6 +77,18 @@
         key: 'peakOut', label: 'Пик, выход', type: 'num',
         sort: function (row) { return row.peakOut; },
         cell: function (row) { return { text: row.peakOut === null ? '—' : dom.num(row.peakOut, 2), cls: 'c-na' }; }
+      },
+      {
+        key: 'delta', label: 'Δ к OpenCode', type: 'num',
+        title: 'Разница стоимости при смеси 80% вход / 20% выход',
+        sort: function (row) { return row.delta; },
+        cell: function (row) {
+          if (row.delta === null) return { text: '—', cls: 'c-na' };
+          var pct = Math.round(row.delta * 100);
+          var text = (pct > 0 ? '+' : pct < 0 ? '−' : '') + Math.abs(pct) + '%';
+          var cls = pct < -2 ? 'c-best' : pct > 2 ? 'c-weak' : 'c-na';
+          return { text: text, cls: cls };
+        }
       },
       {
         key: 'note', label: 'Примечание', type: 'text',
@@ -106,10 +139,12 @@
 
     host.innerHTML =
       '<h2 class="section-title">Цены по провайдерам</h2>' +
-      '<p>Одна и та же модель может продаваться у разных провайдеров по разной цене. ' +
-      'Здесь собраны строки «модель × провайдер»; группировку можно переключить.</p>' +
-      '<p class="small">Сейчас заполнены цены OpenCode; прямые цены вендоров и OpenRouter добавляются ' +
-      'по мере сбора и появятся отдельными строками. Пиковые цены действуют по будням, 01:00–04:00 и 06:00–10:00 UTC.</p>' +
+      '<p>Одна и та же модель продаётся у разных провайдеров по разной цене. Здесь собраны строки ' +
+      '«модель × провайдер»: подписка OpenCode, прямые прайсы вендоров и OpenRouter. ' +
+      'Колонка «Δ к OpenCode» показывает разницу при смеси 80% вход / 20% выход.</p>' +
+      '<p class="small">Цены OpenRouter — самый дешёвый маршрут с учётом комиссии; на одном и том же ' +
+      'маршруте разброс между хостингами доходит до 13 раз. Пиковые цены DeepSeek действуют по будням, ' +
+      '01:00–04:00 и 06:00–10:00 UTC.</p>' +
       '<div class="toolbar">' +
       '<input type="search" class="p-q" placeholder="Поиск: модель или провайдер…">' +
       '<select class="p-group" aria-label="Группировка">' +

@@ -76,6 +76,69 @@
     });
   });
 
+  // ---- Прямые цены вендоров ----
+  // Добавляются только там, где цена опубликована самим вендором.
+  var VENDOR = [
+    // modelId, provider, in, out, note, src
+    ['deepseek-v4-pro', 'vendor:deepseek', 0.66, 1.98, 'пик: $1.32 / $3.96', 'deepseek.com/pricing'],
+    ['deepseek-v4-1-flash', 'vendor:deepseek', 0.15, 0.60, 'пик: $0.30 / $1.20', 'deepseek.com/pricing'],
+    ['kimi-k3-1-pro', 'vendor:moonshot', 2.00, 10.00, 'Highspeed-вариант: $4 / $20', 'moonshot.ai/pricing'],
+    ['kimi-k3', 'vendor:moonshot', 3.00, 15.00, '', 'moonshot.ai/pricing'],
+    ['glm-5-3', 'vendor:zai', 1.40, 4.40, 'кэш-чтение $0.26', 'z.ai/pricing'],
+    ['glm-5-3-flash', 'vendor:zai', 0.15, 0.50, 'есть вариант FlashX: $0.37 / $1.25', 'z.ai/pricing'],
+    ['qwen4-max', 'vendor:alibaba', 1.50, 4.50, 'международный регион; другие регионы дешевле', 'alibabacloud.com'],
+    ['claude-haiku-5-5', 'vendor:anthropic', 0.10, 0.50, 'свыше 100K контекста: $0.50 / $2.50', 'anthropic.com/pricing'],
+    ['gpt-6-luna', 'vendor:openai', 0.10, 0.50, 'кэш-чтение $0.01', 'openai.com/pricing'],
+    ['grok-4-7', 'vendor:xai', 2.00, 6.00, 'кэш $0.50', 'x.ai/pricing'],
+    ['gemini-4-argon', 'vendor:google', 4.00, 20.00, 'кэш-чтение $0.20', 'ai.google.dev/pricing'],
+    ['minimax-m4', 'vendor:minimax', 0.80, 3.10, '', 'minimax.io/pricing'],
+    ['minimax-m3-1-flash', 'vendor:minimax', 0.15, 0.60, '', 'minimax.io/pricing']
+  ];
+
+  VENDOR.forEach(function (row) {
+    APP.prices.push({
+      modelId: row[0],
+      provider: row[1],
+      in: row[2],
+      out: row[3],
+      peakIn: null,
+      peakOut: null,
+      note: row[4],
+      src: row[5],
+      date: DATE
+    });
+  });
+
+  // ---- OpenRouter ----
+  // Цены — самый дешёвый маршрут с учётом комиссии платформы.
+  var ROUTER = [
+    ['deepseek-v4-1-flash', 0.051, 0.567, '41 эндпоинт; разброс выходной цены до $2.40', 'openrouter.ai/models'],
+    ['kimi-k3-1-pro', 0.24, 8.40, 'дешёвый маршрут через сторонний хостинг', 'openrouter.ai/models'],
+    ['glm-5-3', 0.07, 1.40, 'вход в 20 раз ниже прямого прайса', 'openrouter.ai/models'],
+    ['glm-5-3-flash', 0.04, 0.08, 'батч-вариант ещё дешевле', 'openrouter.ai/models'],
+    ['gemini-4-argon', 4.00, 20.00, 'совпадает с прайсом вендора', 'openrouter.ai/models'],
+    ['grok-4-7', 2.00, 6.00, 'совпадает с прайсом вендора', 'openrouter.ai/models'],
+    ['claude-haiku-5-5', 0.10, 0.50, 'совпадает с прайсом вендора', 'openrouter.ai/models'],
+    ['gpt-6-luna', 0.10, 0.50, 'совпадает с прайсом вендора', 'openrouter.ai/models'],
+    ['minimax-m4', 0.80, 3.10, 'совпадает с прайсом вендора', 'openrouter.ai/models'],
+    ['minimax-m3-1-flash', 0.15, 0.60, 'совпадает с прайсом вендора', 'openrouter.ai/models'],
+    ['hy4-flash', 0.07, 0.28, 'совпадает с прайсом вендора', 'openrouter.ai/models']
+  ];
+
+  ROUTER.forEach(function (row) {
+    APP.prices.push({
+      modelId: row[0],
+      provider: 'openrouter',
+      in: row[1],
+      out: row[2],
+      peakIn: null,
+      peakOut: null,
+      note: row[3],
+      src: row[4],
+      date: DATE
+    });
+  });
+
   APP.priceIndex = Object.create(null);
   APP.prices.forEach(function (row) {
     if (!APP.priceIndex[row.modelId]) APP.priceIndex[row.modelId] = Object.create(null);
