@@ -19,6 +19,24 @@
     return '×' + Math.round(value * 10) / 10;
   }
 
+  // Миллионы токенов в коротком виде: 2,78M / 51,4M / 100M
+  function fmtTok(millions) {
+    if (millions === null || millions === undefined) return '—';
+    var value;
+    if (millions >= 100) value = Math.round(millions);
+    else if (millions >= 10) value = Math.round(millions * 10) / 10;
+    else value = Math.round(millions * 100) / 100;
+    return String(value).replace('.', ',') + 'M';
+  }
+
+  function withTokens(main, millions) {
+    if (!millions) return { text: main };
+    return {
+      text: main + ' (' + fmtTok(millions) + ' ток.)',
+      html: dom.esc(main) + ' <span class="sub">(' + fmtTok(millions) + ' ток.)</span>'
+    };
+  }
+
   function policyText(model) {
     var p = model.policies;
     if (!p) return '—';
@@ -46,14 +64,22 @@
         cell: function (m) { return { text: dom.num(m.priceOut, 2), cls: m.isFree ? 'c-na' : '' }; }
       },
       {
-        key: 'go', label: 'Лимит Go', type: 'num',
+        key: 'go', label: 'Лимит Go, $/мес', type: 'num',
+        title: 'В скобках — пересчёт в токены по ценам OpenCode и смеси 80% вход / 20% выход',
         sort: function (m) { return m.limits ? m.limits.go : null; },
-        cell: function (m) { return { text: m.isFree ? '∞' : dom.money(m.limits.go), cls: treesholdClass(m) }; }
+        cell: function (m) {
+          if (m.isFree) return { text: '∞', cls: 'c-na' };
+          return withTokens(dom.money(m.limits.go), m.tokGo);
+        }
       },
       {
-        key: 'plus', label: 'Лимит Plus', type: 'num',
+        key: 'plus', label: 'Лимит Plus, $/мес', type: 'num',
+        title: 'В скобках — пересчёт в токены по ценам OpenCode и смеси 80% вход / 20% выход',
         sort: function (m) { return m.limits ? m.limits.plus : null; },
-        cell: function (m) { return { text: m.isFree ? '∞' : dom.money(m.limits.plus), cls: treesholdClass(m) }; }
+        cell: function (m) {
+          if (m.isFree) return { text: '∞', cls: 'c-na' };
+          return withTokens(dom.money(m.limits.plus), m.tokPlus);
+        }
       },
       {
         key: 'grow', label: 'Рост лимита и токенов', type: 'num',
@@ -61,14 +87,22 @@
         cell: function (m) { return { text: m.isFree ? '∞' : dom.ratio(m.grow), cls: treesholdClass(m) || growClass(m.grow) }; }
       },
       {
-        key: 'reqGo', label: 'Запросов / 5ч Go', type: 'num',
+        key: 'reqGo', label: 'Запросов / 5ч, шт', type: 'num',
+        title: 'В скобках — бюджет окна 5 часов в токенах: 20% месячного лимита',
         sort: function (m) { return m.limits ? m.limits.reqGo : null; },
-        cell: function (m) { return { text: m.isFree ? '∞' : dom.int(m.limits.reqGo), cls: treesholdClass(m) }; }
+        cell: function (m) {
+          if (m.isFree) return { text: '∞', cls: 'c-na' };
+          return withTokens(dom.int(m.limits.reqGo), m.tokGo ? m.tokGo * 0.2 : null);
+        }
       },
       {
-        key: 'reqPlus', label: 'Запросов / 5ч Plus', type: 'num',
+        key: 'reqPlus', label: 'Запросов / 5ч Plus, шт', type: 'num',
+        title: 'В скобках — бюджет окна 5 часов в токенах: 20% месячного лимита',
         sort: function (m) { return m.limits ? m.limits.reqPlus : null; },
-        cell: function (m) { return { text: m.isFree ? '∞' : dom.int(m.limits.reqPlus), cls: treesholdClass(m) }; }
+        cell: function (m) {
+          if (m.isFree) return { text: '∞', cls: 'c-na' };
+          return withTokens(dom.int(m.limits.reqPlus), m.tokPlus ? m.tokPlus * 0.2 : null);
+        }
       },
       {
         key: 'qgrow', label: 'Рост запросов', type: 'num',
@@ -81,17 +115,7 @@
         cell: function (m) { return { text: m.isFree ? '—' : pctText(m.eff), cls: treesholdClass(m) || growClass(m.grow) }; }
       },
       {
-        key: 'tokGo', label: '≈млн токенов Go', type: 'num',
-        sort: function (m) { return m.tokGo; },
-        cell: function (m) { return { text: m.isFree ? '∞' : dom.int(m.tokGo), cls: treesholdClass(m) }; }
-      },
-      {
-        key: 'tokPlus', label: '≈млн токенов Plus', type: 'num',
-        sort: function (m) { return m.tokPlus; },
-        cell: function (m) { return { text: m.isFree ? '∞' : dom.int(m.tokPlus), cls: treesholdClass(m) }; }
-      },
-      {
-        key: 'levGo', label: 'Плечо Go', type: 'num',
+        key: 'levGo', label: 'Плечо Go, ×', type: 'num',
         sort: function (m) { return m.levGo; },
         cell: function (m) { return { text: m.isFree ? '∞' : levText(m.levGo), cls: treesholdClass(m) }; }
       },
@@ -194,7 +218,8 @@
 
     host.innerHTML =
       '<h2 class="section-title">Таблица лимитов, токенов и плеча</h2>' +
-      '<p class="small">«≈млн токенов» — оценка объёма при смеси 80% вход / 20% выход. ' +
+      '<p class="small">Единицы указаны в заголовках: лимиты — в долларах за месяц, запросы — в штуках за окно 5 часов. ' +
+      'В скобках — пересчёт в токены по ценам OpenCode при смеси 80% вход / 20% выход; для окна 5 часов это 20% месячного лимита. ' +
       '«Плечо» — месячный лимит, делённый на цену плана: сколько долларов использования даёт каждый доллар подписки.</p>' +
       APP.legend.compact() +
       '<div id="econ-limits-toolbar"></div>' +

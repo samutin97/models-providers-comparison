@@ -335,6 +335,27 @@
     row.vendorName = row.providerName;
   });
 
+  // В чём провайдер измеряет лимит. Единицы у всех разные, поэтому это отдельное поле.
+  var UNITS = {
+    opencode: 'деньги → токены',
+    anthropic: 'кратность Pro',
+    openai: 'сообщения за 5 часов',
+    google: 'токены Gemini по API-ценам',
+    github: 'AI-кредиты',
+    cursor: 'кредиты',
+    zai: 'кредиты',
+    moonshot: 'кратность тарифа',
+    alibaba: 'запросы',
+    minimax: 'не публикуются'
+  };
+
+  APP.subscriptions.forEach(function (row) {
+    row.unit = UNITS[row.provider] || '—';
+    if (row.id === 'oa-go') row.unit = 'месячная квота';
+    if (row.id === 'an-free') row.unit = 'не публикуется';
+    if (row.id === 'mm-go' || row.id === 'mm-explore' || row.id === 'mm-build') row.unit = 'только окна, без чисел';
+  });
+
   APP.subscriptionById = {};
   APP.subscriptions.forEach(function (row) {
     APP.subscriptionById[row.id] = row;
@@ -349,12 +370,25 @@
         return {
           model: model.name,
           h5: mode === 'plus' ? model.limits.reqPlus : model.limits.reqGo,
+          h5Tokens: (mode === 'plus' ? model.tokPlus : model.tokGo) * 0.2,
           week: '—',
-          month: (mode === 'plus' ? '$' + model.limits.plus : '$' + model.limits.go)
+          month: (mode === 'plus' ? '$' + model.limits.plus : '$' + model.limits.go),
+          monthTokens: mode === 'plus' ? model.tokPlus : model.tokGo
         };
       })
       .sort(function (a, b) {
         return parseInt(String(b.month).replace('$', ''), 10) - parseInt(String(a.month).replace('$', ''), 10);
       });
+  };
+
+  // Диапазон токенов по плану OpenCode: от самой дорогой модели к самой дешёвой.
+  APP.opencodeTokenRange = function (mode) {
+    var values = APP.models
+      .filter(function (model) { return !model.isFree; })
+      .map(function (model) { return mode === 'plus' ? model.tokPlus : model.tokGo; })
+      .filter(function (value) { return value !== null && value !== undefined; })
+      .sort(function (a, b) { return a - b; });
+    if (!values.length) return null;
+    return { min: values[0], max: values[values.length - 1] };
   };
 })(window.APP = window.APP || {});

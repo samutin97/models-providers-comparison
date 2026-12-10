@@ -19,18 +19,43 @@
     return 'c-bad';
   }
 
+  function fmtTok(millions) {
+    if (millions === null || millions === undefined) return '—';
+    var value;
+    if (millions >= 100) value = Math.round(millions);
+    else if (millions >= 10) value = Math.round(millions * 10) / 10;
+    else value = Math.round(millions * 100) / 100;
+    return String(value).replace('.', ',') + 'M';
+  }
+
   function modelTable(list) {
     if (!list || !list.length) return '';
     return '<table class="mini">' +
-      '<thead><tr><th>Модель</th><th class="num">5 часов</th><th class="num">Неделя</th><th class="num">Месяц</th></tr></thead>' +
+      '<thead><tr><th>Модель</th><th class="num">5 часов, шт (ток.)</th><th class="num">Неделя</th><th class="num">Месяц, $ (ток.)</th></tr></thead>' +
       '<tbody>' + list.map(function (row) {
+        var h5 = String(row.h5);
+        if (typeof row.h5 === 'number') {
+          h5 = dom.int(row.h5) + ' шт' + (row.h5Tokens ? ' (' + fmtTok(row.h5Tokens) + ')' : '');
+        }
+        var month = String(row.month);
+        if (row.monthTokens) month += ' (' + fmtTok(row.monthTokens) + ')';
         return '<tr>' +
           '<td>' + dom.esc(row.model) + '</td>' +
-          '<td class="num">' + dom.esc(String(row.h5)) + '</td>' +
+          '<td class="num">' + dom.esc(h5) + '</td>' +
           '<td class="num">' + dom.esc(String(row.week)) + '</td>' +
-          '<td class="num">' + dom.esc(String(row.month)) + '</td>' +
+          '<td class="num">' + dom.esc(month) + '</td>' +
           '</tr>';
       }).join('') + '</tbody></table>';
+  }
+
+  function monthCell(row) {
+    var text = row.windows.month;
+    if (row.provider === 'opencode') {
+      var mode = row.id === 'oc-plus' ? 'plus' : 'go';
+      var range = APP.opencodeTokenRange(mode);
+      if (range) text += ' · ≈' + fmtTok(range.min) + '–' + fmtTok(range.max) + ' ток.';
+    }
+    return text;
   }
 
   function detailHtml(row) {
@@ -85,7 +110,13 @@
       {
         key: 'month', label: 'Месяц', type: 'text',
         sort: function (row) { return row.windows.month; },
-        cell: function (row) { return { text: row.windows.month }; }
+        cell: function (row) { return { text: monthCell(row) }; }
+      },
+      {
+        key: 'unit', label: 'Единица', type: 'text',
+        title: 'В чём провайдер измеряет лимит',
+        sort: function (row) { return row.unit; },
+        cell: function (row) { return { text: row.unit }; }
       },
       {
         key: 'models', label: 'Модели', type: 'text',
@@ -107,7 +138,8 @@
       ['$ / мес при годовой', function (row) { return row.annual === null ? '—' : money(row.annual); }],
       ['Окно 5 часов', function (row) { return row.windows.h5; }],
       ['Неделя', function (row) { return row.windows.week; }],
-      ['Месяц', function (row) { return row.windows.month; }],
+      ['Месяц', function (row) { return monthCell(row); }],
+      ['Единица измерения', function (row) { return row.unit; }],
       ['Модели', function (row) { return row.models; }],
       ['Что включено', function (row) { return row.includes; }],
       ['Примечание', function (row) { return row.notes || '—'; }]
