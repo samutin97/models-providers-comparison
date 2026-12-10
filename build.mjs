@@ -28,6 +28,7 @@ const SCRIPTS = [
   'data/benchmarks.js',
   'data/prices.js',
   'data/content.js',
+  'data/scores.js',
 
   'data/vendors/moonshot.js',
   'data/vendors/google.js',
