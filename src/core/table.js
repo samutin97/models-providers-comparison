@@ -140,6 +140,10 @@
     this.table = table;
     this.thead = thead;
     this.root.appendChild(wrap);
+
+    window.addEventListener('resize', function () {
+      this.layoutPinned();
+    }.bind(this));
   };
 
   Table.prototype.sortBy = function (key, th) {
@@ -328,6 +332,7 @@
 
     this.tbody.innerHTML = html.join('');
     this.bindPins();
+    this.layoutPinned();
     this.saveState();
 
     if (APP.onTableRendered) APP.onTableRendered(this.tbody);
@@ -357,6 +362,19 @@
     });
   };
 
+  // Закреплённые строки прилипают под шапкой и не уходят при прокрутке.
+  Table.prototype.layoutPinned = function () {
+    var rows = this.tbody.querySelectorAll('tr.is-pinned');
+    if (!rows.length) return;
+
+    var offset = this.thead ? this.thead.offsetHeight : 0;
+
+    Array.prototype.forEach.call(rows, function (tr) {
+      tr.style.top = offset + 'px';
+      offset += tr.offsetHeight;
+    });
+  };
+
   Table.prototype.toggleOpen = function (id) {
     var index = this.state.open.indexOf(id);
     if (index === -1) this.state.open.push(id);
@@ -367,7 +385,9 @@
   Table.prototype.nameCell = function (row, pinned) {
     var tags = APP.tagsHtml ? APP.tagsHtml(row) : '';
     var name = APP.dom.esc(row.name);
-    var ref = row.ref ? '<span class="ref-mark">ref</span>' : '';
+    var ref = row.ref
+      ? '<span class="ref-mark">ref' + (row.vendorName ? ' · ' + APP.dom.esc(row.vendorName) : '') + '</span>'
+      : '';
     var caret = '';
     if (this.cfg.detail) {
       var isOpen = this.state.open.indexOf(row.id) !== -1;

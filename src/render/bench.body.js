@@ -71,7 +71,7 @@
     var table = APP.table.create({
       id: 'bench',
       root: 'bench-grid',
-      data: APP.models,
+      data: APP.allModels || APP.models,
       columns: columns()
     });
 

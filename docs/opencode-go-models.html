@@ -652,14 +652,22 @@ table.grid tbody tr.is-ref:hover td {
   background: #f4f7fb;
 }
 
-/* закреплённые строки */
+/* закреплённые строки: липнут под шапкой при прокрутке */
+table.grid tbody tr.is-pinned {
+  position: sticky;
+  z-index: 3;
+}
+
 table.grid tbody tr.is-pinned td {
   background: #fffdf2;
+  box-shadow: inset 0 1px 0 var(--line), inset 0 -1px 0 var(--line);
 }
 
 table.grid tbody tr.is-pinned td.col-name {
+  left: 0;
+  z-index: 4;
   background: #fffbe8;
-  box-shadow: inset 3px 0 0 #e0c46a;
+  box-shadow: inset 3px 0 0 #e0c46a, inset 0 1px 0 var(--line), inset 0 -1px 0 var(--line);
 }
 
 table.grid tbody tr.is-pinned:hover td {
@@ -1652,6 +1660,10 @@ table.grid.compare thead th:first-child {
     this.table = table;
     this.thead = thead;
     this.root.appendChild(wrap);
+
+    window.addEventListener('resize', function () {
+      this.layoutPinned();
+    }.bind(this));
   };
 
   Table.prototype.sortBy = function (key, th) {
@@ -1840,6 +1852,7 @@ table.grid.compare thead th:first-child {
 
     this.tbody.innerHTML = html.join('');
     this.bindPins();
+    this.layoutPinned();
     this.saveState();
 
     if (APP.onTableRendered) APP.onTableRendered(this.tbody);
@@ -1869,6 +1882,19 @@ table.grid.compare thead th:first-child {
     });
   };
 
+  // Закреплённые строки прилипают под шапкой и не уходят при прокрутке.
+  Table.prototype.layoutPinned = function () {
+    var rows = this.tbody.querySelectorAll('tr.is-pinned');
+    if (!rows.length) return;
+
+    var offset = this.thead ? this.thead.offsetHeight : 0;
+
+    Array.prototype.forEach.call(rows, function (tr) {
+      tr.style.top = offset + 'px';
+      offset += tr.offsetHeight;
+    });
+  };
+
   Table.prototype.toggleOpen = function (id) {
     var index = this.state.open.indexOf(id);
     if (index === -1) this.state.open.push(id);
@@ -1879,7 +1905,9 @@ table.grid.compare thead th:first-child {
   Table.prototype.nameCell = function (row, pinned) {
     var tags = APP.tagsHtml ? APP.tagsHtml(row) : '';
     var name = APP.dom.esc(row.name);
-    var ref = row.ref ? '<span class="ref-mark">ref</span>' : '';
+    var ref = row.ref
+      ? '<span class="ref-mark">ref' + (row.vendorName ? ' · ' + APP.dom.esc(row.vendorName) : '') + '</span>'
+      : '';
     var caret = '';
     if (this.cfg.detail) {
       var isOpen = this.state.open.indexOf(row.id) !== -1;
@@ -3760,7 +3788,17 @@ table.grid.compare thead th:first-child {
 /* ==== data/vendors/moonshot.js ==== */
 (function (APP) {
   'use strict';
-  // vendor data: moonshot -- filled by its package.
+
+  APP.vendorData = APP.vendorData || {};
+
+  APP.vendorData.moonshot = {
+    vendor: 'moonshot',
+    models: [
+      { id: 'kimi-k2-7-code', name: 'Kimi K2.7 Code', ref: true, released: '2026-05' }
+    ]
+  };
+
+  APP.regScores('kimi-k2-7-code', { swe: 78.2 }, 'vals');
 })(window.APP = window.APP || {});
 
 </script>
@@ -3768,7 +3806,23 @@ table.grid.compare thead th:first-child {
 /* ==== data/vendors/google.js ==== */
 (function (APP) {
   'use strict';
-  // vendor data: google -- filled by its package.
+
+  APP.vendorData = APP.vendorData || {};
+
+  APP.vendorData.google = {
+    vendor: 'google',
+    models: [
+      { id: 'gemini-4-neon', name: 'Gemini 4 Neon', ref: true, released: '2026-11' },
+      { id: 'gemini-4-carbon', name: 'Gemini 4 Carbon', ref: true, released: '2026-10' },
+      { id: 'gemini-4-hydrogen', name: 'Gemini 4 Hydrogen', ref: true, released: '2026-11' },
+      { id: 'gemini-3-1-pro', name: 'Gemini 3.1 Pro', ref: true, released: '2026-02' }
+    ]
+  };
+
+  APP.regScores('gemini-4-neon', { aa: 62.0, tb: 61.2, fc: 46.2 }, 'agg');
+  APP.regScores('gemini-4-carbon', { aa: 59.4, tb: 64.5 }, 'agg');
+  APP.regScores('gemini-4-hydrogen', { tb: 56.4 }, 'agg');
+  APP.regScores('gemini-3-1-pro', { swe: 80.6, gpqa: 94.3, lcb: 91.7 }, 'agg');
 })(window.APP = window.APP || {});
 
 </script>
@@ -3776,7 +3830,21 @@ table.grid.compare thead th:first-child {
 /* ==== data/vendors/alibaba.js ==== */
 (function (APP) {
   'use strict';
-  // vendor data: alibaba -- filled by its package.
+
+  APP.vendorData = APP.vendorData || {};
+
+  APP.vendorData.alibaba = {
+    vendor: 'alibaba',
+    models: [
+      { id: 'qwen3-8-27b', name: 'Qwen3.8 27B', ref: true, released: '2026-08' },
+      { id: 'qwen3-8-omni-flash', name: 'Qwen3.8 Omni Flash', ref: true, released: '2026-09' },
+      { id: 'qwen3-7-max', name: 'Qwen3.7 Max', ref: true, released: '2026-05' }
+    ]
+  };
+
+  APP.regScores('qwen3-8-27b', { swe: 86.0, lcb: 90.3, gpqa: 89.2, swep: 61.7 }, 'agg');
+  APP.regScores('qwen3-8-omni-flash', { lcb: 92.6, swep: 63.3 }, 'vendor');
+  APP.regScores('qwen3-7-max', { lcb: 91.6, gpqa: 86.4 }, 'agg');
 })(window.APP = window.APP || {});
 
 </script>
@@ -3784,7 +3852,29 @@ table.grid.compare thead th:first-child {
 /* ==== data/vendors/openai.js ==== */
 (function (APP) {
   'use strict';
-  // vendor data: openai -- filled by its package.
+
+  APP.vendorData = APP.vendorData || {};
+
+  APP.vendorData.openai = {
+    vendor: 'openai',
+    models: [
+      { id: 'gpt-6-2-astra', name: 'GPT-6.2 Astra', ref: true, released: '2026-11' },
+      { id: 'gpt-6-astra', name: 'GPT-6 Astra', ref: true, released: '2026-09' },
+      { id: 'gpt-6-1-sol', name: 'GPT-6.1 Sol', ref: true, released: '2026-09' },
+      { id: 'gpt-6-1-terra', name: 'GPT-6.1 Terra', ref: true, released: '2026-10' },
+      { id: 'gpt-6-sol', name: 'GPT-6 Sol', ref: true, released: '2026-09' },
+      { id: 'gpt-5-6-sol', name: 'GPT-5.6 Sol', ref: true, released: '2026-06' },
+      { id: 'gpt-5-6-terra', name: 'GPT-5.6 Terra', ref: true, released: '2026-06' }
+    ]
+  };
+
+  APP.regScores('gpt-6-2-astra', { aa: 62.0, tb: 62.1, fc: 49.0 }, 'agg');
+  APP.regScores('gpt-6-astra', { aa: 57.0, tb: 60.3 }, 'agg');
+  APP.regScores('gpt-6-1-sol', { aa: 55.0, tb: 60.9 }, 'agg');
+  APP.regScores('gpt-6-1-terra', { aa: 51.0, tb: 53.3 }, 'agg');
+  APP.regScores('gpt-6-sol', { tb: 50.3 }, 'agg');
+  APP.regScores('gpt-5-6-sol', { swe: 96.2, tb: 38.5 }, 'vals');
+  APP.regScores('gpt-5-6-terra', { swe: 95.4 }, 'vals');
 })(window.APP = window.APP || {});
 
 </script>
@@ -3792,7 +3882,39 @@ table.grid.compare thead th:first-child {
 /* ==== data/vendors/anthropic.js ==== */
 (function (APP) {
   'use strict';
-  // vendor data: anthropic -- filled by its package.
+
+  APP.vendorData = APP.vendorData || {};
+
+  APP.vendorData.anthropic = {
+    vendor: 'anthropic',
+    models: [
+      { id: 'claude-opus-5-5', name: 'Claude Opus 5.5', ref: true, released: '2026-09' },
+      { id: 'claude-fable-5-2', name: 'Claude Fable 5.2', ref: true, released: '2026-11' },
+      { id: 'claude-sonnet-5-5', name: 'Claude Sonnet 5.5', ref: true, released: '2026-09' },
+      { id: 'claude-opus-5', name: 'Claude Opus 5', ref: true, released: '2026-07' },
+      { id: 'claude-mythos-5', name: 'Claude Mythos 5', ref: true, released: '2026-06' }
+    ]
+  };
+
+  APP.regScores('claude-opus-5-5', {
+    aa: 58.0, swe: 97.0, tb: 65.8, fc: 47.3, hle: 68.0, lb: 92.2
+  }, 'agg');
+
+  APP.regScores('claude-fable-5-2', {
+    aa: 65.0, swe: 95.0, tb: 65.8, fc: 50.2
+  }, 'agg');
+
+  APP.regScores('claude-sonnet-5-5', {
+    aa: 54.2, swe: 96.7, tb: 63.9, fc: 42.0, lb: 91.6
+  }, 'agg');
+
+  APP.regScores('claude-opus-5', {
+    swe: 96.0, tb: 53.3
+  }, 'agg');
+
+  APP.regScores('claude-mythos-5', {
+    swe: 95.5, swep: 80.3
+  }, 'agg');
 })(window.APP = window.APP || {});
 
 </script>
@@ -3816,7 +3938,17 @@ table.grid.compare thead th:first-child {
 /* ==== data/vendors/deepseek.js ==== */
 (function (APP) {
   'use strict';
-  // vendor data: deepseek -- filled by its package.
+
+  APP.vendorData = APP.vendorData || {};
+
+  APP.vendorData.deepseek = {
+    vendor: 'deepseek',
+    models: [
+      { id: 'deepseek-v4-flash-0731', name: 'DeepSeek V4 Flash 0731', ref: true, released: '2026-07' }
+    ]
+  };
+
+  APP.regScores('deepseek-v4-flash-0731', { swe: 88.8, gpqa: 91.0 }, 'vals');
 })(window.APP = window.APP || {});
 
 </script>
@@ -3824,7 +3956,19 @@ table.grid.compare thead th:first-child {
 /* ==== data/vendors/xai.js ==== */
 (function (APP) {
   'use strict';
-  // vendor data: xai -- filled by its package.
+
+  APP.vendorData = APP.vendorData || {};
+
+  APP.vendorData.xai = {
+    vendor: 'xai',
+    models: [
+      { id: 'grok-4-6', name: 'Grok 4.6', ref: true, released: '2026-08' },
+      { id: 'grok-4-5', name: 'Grok 4.5', ref: true, released: '2026-06' }
+    ]
+  };
+
+  APP.regScores('grok-4-6', { swe: 95.6, lb: 91.2 }, 'agg');
+  APP.regScores('grok-4-5', { swe: 86.6 }, 'vals');
 })(window.APP = window.APP || {});
 
 </script>
@@ -3832,7 +3976,19 @@ table.grid.compare thead th:first-child {
 /* ==== data/vendors/meta.js ==== */
 (function (APP) {
   'use strict';
-  // vendor data: meta -- filled by its package.
+
+  APP.vendorData = APP.vendorData || {};
+
+  APP.vendorData.meta = {
+    vendor: 'meta',
+    models: [
+      { id: 'muse-wonder-full', name: 'Muse Wonder Full', ref: true, released: '2026-10' },
+      { id: 'muse-wonder', name: 'Muse Wonder', ref: true, released: '2026-10' }
+    ]
+  };
+
+  APP.regScores('muse-wonder-full', { aa: 49.7, ds: 79.0 }, 'agg');
+  APP.regScores('muse-wonder', { ds: 78.8 }, 'agg');
 })(window.APP = window.APP || {});
 
 </script>
@@ -3889,6 +4045,33 @@ table.grid.compare thead th:first-child {
 (function (APP) {
   'use strict';
   // vendor data: stealth -- filled by its package.
+})(window.APP = window.APP || {});
+
+</script>
+<script>
+/* ==== data/vendor-merge.js ==== */
+(function (APP) {
+  'use strict';
+
+  // Собирает референсные модели из файлов вендоров и склеивает их с моделями подписки.
+  var packs = APP.vendorData || {};
+  var reference = [];
+
+  Object.keys(packs).forEach(function (key) {
+    var pack = packs[key];
+    (pack.models || []).forEach(function (model) {
+      if (!model.ref) return;
+      model.vendor = pack.vendor;
+      model.vendorName = APP.vendorName(pack.vendor);
+      model.isFree = false;
+      model.limits = null;
+      model.policies = null;
+      reference.push(model);
+    });
+  });
+
+  APP.referenceModels = reference;
+  APP.allModels = APP.models.concat(reference);
 })(window.APP = window.APP || {});
 
 </script>
@@ -4281,7 +4464,7 @@ table.grid.compare thead th:first-child {
     var table = APP.table.create({
       id: 'bench',
       root: 'bench-grid',
-      data: APP.models,
+      data: APP.allModels || APP.models,
       columns: columns()
     });
 
@@ -5183,7 +5366,12 @@ table.grid.compare thead th:first-child {
       '<h2 class="section-title">Все замеры по моделям</h2>' +
       '<p class="small">Полный список опубликованных значений — включая бенчмарки, которые не попали в матрицу ' +
       'из-за низкого покрытия. У каждого значения указан источник и дата.</p>' +
-      APP.models.map(card).join('');
+      APP.models.map(card).join('') +
+      ((APP.referenceModels || []).length
+        ? '<h3 class="section-title">Модели вне подписки</h3>' +
+          '<p class="small">Для сравнения: эти модели не входят в Go, показаны только их публичные замеры.</p>' +
+          APP.referenceModels.map(card).join('')
+        : '');
   }
 
   APP.modules.push(init);

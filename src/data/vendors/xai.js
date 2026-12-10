@@ -1,4 +1,16 @@
 (function (APP) {
   'use strict';
-  // vendor data: xai -- filled by its package.
+
+  APP.vendorData = APP.vendorData || {};
+
+  APP.vendorData.xai = {
+    vendor: 'xai',
+    models: [
+      { id: 'grok-4-6', name: 'Grok 4.6', ref: true, released: '2026-08' },
+      { id: 'grok-4-5', name: 'Grok 4.5', ref: true, released: '2026-06' }
+    ]
+  };
+
+  APP.regScores('grok-4-6', { swe: 95.6, lb: 91.2 }, 'agg');
+  APP.regScores('grok-4-5', { swe: 86.6 }, 'vals');
 })(window.APP = window.APP || {});

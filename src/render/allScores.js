@@ -45,7 +45,12 @@
       '<h2 class="section-title">Все замеры по моделям</h2>' +
       '<p class="small">Полный список опубликованных значений — включая бенчмарки, которые не попали в матрицу ' +
       'из-за низкого покрытия. У каждого значения указан источник и дата.</p>' +
-      APP.models.map(card).join('');
+      APP.models.map(card).join('') +
+      ((APP.referenceModels || []).length
+        ? '<h3 class="section-title">Модели вне подписки</h3>' +
+          '<p class="small">Для сравнения: эти модели не входят в Go, показаны только их публичные замеры.</p>' +
+          APP.referenceModels.map(card).join('')
+        : '');
   }
 
   APP.modules.push(init);

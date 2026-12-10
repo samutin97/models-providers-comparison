@@ -49,6 +49,7 @@ const SCRIPTS = [
   'data/vendors/reflection.js',
   'data/vendors/subq.js',
   'data/vendors/stealth.js',
+  'data/vendor-merge.js',
 
   'ui/tabs.js',
   'ui/tags.js',
