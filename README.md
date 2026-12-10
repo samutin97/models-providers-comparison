@@ -13,8 +13,10 @@ node build.mjs
 
 Результат:
 
-- `dist/opencode-go-models.html` — канонический файл отчёта;
-- `dist/index.html` — его копия для GitHub Pages.
+- `docs/opencode-go-models.html` — канонический файл отчёта;
+- `docs/index.html` — его копия для GitHub Pages.
+
+Папка `docs` выбрана потому, что GitHub Pages умеет публиковать только корень репозитория или `/docs`.
 
 Исходники лежат в `src/`:
 
