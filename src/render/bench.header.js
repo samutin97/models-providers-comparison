@@ -14,9 +14,16 @@
 
   APP.benchColumns = function (minCoverage) {
     var limit = minCoverage === undefined ? min : minCoverage;
-    return APP.benchOrder.filter(function (id) {
-      return APP.coverage(id) >= limit;
-    });
+    // Слева — бенчмарки с лучшим покрытием, дальше по убыванию.
+    return APP.benchOrder
+      .filter(function (id) {
+        return APP.coverage(id) >= limit;
+      })
+      .sort(function (a, b) {
+        var diff = APP.coverage(b) - APP.coverage(a);
+        if (diff !== 0) return diff;
+        return APP.benchOrder.indexOf(a) - APP.benchOrder.indexOf(b);
+      });
   };
 
   APP.benchSkipped = function (minCoverage) {
