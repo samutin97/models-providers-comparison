@@ -12,8 +12,36 @@
     return 'c-bad';
   }
 
+  function fmtTok(millions) {
+    if (millions === null || millions === undefined) return '—';
+    var value;
+    if (millions >= 100) value = Math.round(millions);
+    else if (millions >= 10) value = Math.round(millions * 10) / 10;
+    else value = Math.round(millions * 100) / 100;
+    return String(value).replace('.', ',') + 'M';
+  }
+
   function columns() {
     var cols = [{ key: 'name', label: 'Модель', type: 'text', name: true }];
+
+    // Первый столбец с данными: сколько токенов даёт модель в подписке Go.
+    cols.push({
+      key: 'tokens',
+      label: 'Токенов на Go',
+      type: 'num',
+      title: 'Месячный объём токенов в подписке OpenCode Go при смеси 80% вход / 20% выход',
+      sort: function (model) { return model.tokGo; },
+      cell: function (model) {
+        if (model.isFree) return { text: '∞', cls: 'c-na' };
+        if (model.ref || !model.limits) return { text: '—', cls: 'c-na' };
+        var text = fmtTok(model.tokGo);
+        return {
+          text: text,
+          html: '<b>' + dom.esc(text) + '</b> <span class="sub">(' + dom.money(model.limits.go) + ')</span>',
+          cls: ''
+        };
+      }
+    });
 
     APP.benchColumns().forEach(function (id) {
       var bench = APP.bench[id];
