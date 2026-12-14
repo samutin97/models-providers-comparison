@@ -983,6 +983,24 @@ table.grid.compare thead th:first-child {
   color: #0b4ea2;
 }
 
+.check {
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 13px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.check input {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
 @media print {
   .toolbar,
   .tabs,
@@ -1948,6 +1966,19 @@ table.grid.compare thead th:first-child {
 
   Table.prototype.setGroups = function (groups) {
     this.cfg.groups = groups || null;
+    this.render();
+  };
+
+  // Пересобрать таблицу с другим набором колонок, сохранив состояние и фильтры.
+  Table.prototype.setColumns = function (columns) {
+    this.cfg.columns = columns;
+    var wrap = this.root.querySelector('.tablewrap');
+    if (wrap) this.root.removeChild(wrap);
+    this.tbody = null;
+    this.thead = null;
+    this.state.sortKey = null;
+    this.state.dir = 1;
+    this.build();
     this.render();
   };
 
@@ -3263,7 +3294,8 @@ table.grid.compare thead th:first-child {
 
   APP.regScores('gemini-4-argon', {
     aa: 50.4, vals: 69.2, aci: 83.7, ba: 79.4, lcb: [100, 'estimated'], ds: 77.9,
-    tb: 55.5, tb0: 57.4, gpqa: 94.8, aime: 97.3, lb: 95.1
+    tb: 55.5, tb0: 57.4, gpqa: 94.8, aime: 97.3, lb: 95.1,
+    mcp: 89.6
   }, 'agg');
 
   APP.regScores('qwen3-8-max', {
@@ -3286,11 +3318,12 @@ table.grid.compare thead th:first-child {
 
   APP.regScores('kimi-k3-1-pro', {
     aa: 46.0, vals: 62.5, aci: 79.9, ba: 74.7, swe: 86.8, lcb: [100, 'estimated'],
-    ds: 75.5, tb: 59.7, tb0: 65.7, fc: 19.9, gpqa: 94.2, aime: 96.7, lb: 91.1
+    ds: 75.5, tb: 59.7, tb0: 65.7, fc: 19.9, gpqa: 94.2, aime: 96.7, lb: 91.1,
+    osworld: 79.6
   }, 'agg');
 
   APP.regScores('minimax-m4', {
-    aci: 80.2, ba: 72.6
+    aci: 80.2, ba: 72.6, tb0: 57.1, fc: 33.0
   }, 'agg');
 
   APP.regScores('deepseek-v4-pro', {
@@ -3299,7 +3332,7 @@ table.grid.compare thead th:first-child {
   }, 'vals');
 
   APP.regScores('step-5', {
-    aa: 40.0, ba: 76.5, ds: 74.8, tb: 44.4, fc: 25.1
+    aa: 40.0, ba: 76.5, ds: 74.8, tb: 44.4, tb0: 41.9, fc: 25.1
   }, 'aa');
 
   APP.regScores('gpt-5-6-luna', {
@@ -3342,7 +3375,9 @@ table.grid.compare thead th:first-child {
     ba: 52.2, swep: 57.6
   }, 'agg');
 
-  APP.regScores('qwen3-8-flash', {}, 'agg');
+  APP.regScores('qwen3-8-flash', {
+    swe: 77.2, swep: 62.5, lcb: [91.9, 'estimated'], ds: 58.7, gpqa: 91.7
+  }, 'vendor');
 
   APP.regScores('glm-5-3-flash', {
     vals: 50.9, aci: 58.4, ba: 61.3, swe: 92.0, lcb: [94.0, 'estimated'], ds: 63.4,
@@ -3367,10 +3402,11 @@ table.grid.compare thead th:first-child {
   }, 'vals');
 
   APP.regScores('muse-spark-1-3', {
-    aa: 36.4, lb: 89.7
+    aa: 36.4, tb: 14.85, lb: 89.7
   }, 'agg');
 
   APP.regScores('hy4-flash', {
+    ds: 64.6,
     tb0: 19.2
   }, 'agg');
 
@@ -3825,13 +3861,15 @@ table.grid.compare thead th:first-child {
 
   APP.regScores('gemini-4-neon', {
     aa: 62.0, aci: 92.1, ba: 92.4,
-    tb: 61.2, fc: 46.2
+    tb: 61.2, fc: 46.2,
+    hle: 65.2
   }, 'agg');
 
   APP.regScores('gemini-4-carbon', {
     aa: 59.4, aci: 88.8, ba: 91.8,
     tb: 64.5,
-    gpqa: 96.8, aime: 99.3
+    gpqa: 96.8, aime: 99.3, hle: 63.6,
+    osworld: 81.5
   }, 'agg');
 
   APP.regScores('gemini-4-hydrogen', {
@@ -3866,7 +3904,7 @@ table.grid.compare thead th:first-child {
 
   APP.regScores('qwen3-8-27b', {
     ba: 55.1,
-    swe: 86.0, swep: 61.7, lcb: 90.3,
+    swe: 86.0, swep: 61.7, lcb: 90.3, ds: 42.2,
     gpqa: 89.2
   }, 'agg');
 
@@ -3906,13 +3944,13 @@ table.grid.compare thead th:first-child {
   APP.regScores('gpt-6-2-astra', {
     aa: 62.0, aci: 95.2, ba: 90.3,
     tb: 62.1, fc: 49.0,
-    gpqa: 96.8
+    gpqa: 96.8, hle: 66.6
   }, 'agg');
 
   APP.regScores('gpt-6-astra', {
     aa: 57.0, ba: 82.5,
     tb: 60.3,
-    gpqa: 96.3, aime: 100, lb: 92.7
+    gpqa: 96.3, aime: 100, lb: 92.7, hle: 60.6
   }, 'agg');
 
   APP.regScores('gpt-6-1-sol', {
@@ -3936,7 +3974,8 @@ table.grid.compare thead th:first-child {
   APP.regScores('gpt-5-6-sol', {
     ba: 74.9,
     swe: 96.2,
-    tb: 38.5
+    tb: 38.5,
+    mcp: 81.8
   }, 'vals');
 
   APP.regScores('gpt-5-6-terra', {
@@ -3968,26 +4007,30 @@ table.grid.compare thead th:first-child {
     aa: 58.0, aci: 93.5, ba: 87.5,
     swe: 97.0, swep: 89.9, lcb: [100, 'estimated'],
     tb: 65.8, fc: 47.3,
-    gpqa: 94.6, aime: 99.7, hle: 68.0, lb: 92.2
+    gpqa: 94.6, aime: 99.7, hle: 54.6, lb: 92.2,
+    mcp: 87.0, osworld: 81.8
   }, 'agg');
 
   APP.regScores('claude-fable-5-2', {
     aa: 65.0, aci: 95.4, ba: 92.3,
     swe: 95.0, swep: 93.0, lcb: [100, 'estimated'],
-    tb: 65.8, fc: 50.2
+    tb: 65.8, fc: 50.2,
+    hle: 74.3
   }, 'agg');
 
   APP.regScores('claude-sonnet-5-5', {
     aa: 54.2, ba: 85.9,
     swe: 96.7, swep: 81.3, lcb: [97.3, 'estimated'],
     tb: 63.9, fc: 42.0,
-    gpqa: 91.5, aime: 96.7, lb: 91.6
+    gpqa: 91.5, aime: 96.7, lb: 91.6,
+    osworld: 80.1
   }, 'agg');
 
   APP.regScores('claude-opus-5', {
     ba: 76.4,
     swe: 96.0, swep: 79.2, lcb: [100, 'estimated'],
-    tb: 53.3
+    tb: 53.3,
+    mcp: 85.8
   }, 'agg');
 
   APP.regScores('claude-mythos-5', {
@@ -4444,42 +4487,60 @@ table.grid.compare thead th:first-child {
 (function (APP) {
   'use strict';
 
-  var MIN_COVERAGE = 8;
+  var DEFAULT_MIN = 8;
+  var min = DEFAULT_MIN;
+
+  APP.benchMinCoverage = function () {
+    return min;
+  };
+
+  APP.setBenchMinCoverage = function (value) {
+    min = value;
+  };
 
   APP.benchColumns = function (minCoverage) {
-    var min = minCoverage === undefined ? MIN_COVERAGE : minCoverage;
+    var limit = minCoverage === undefined ? min : minCoverage;
     return APP.benchOrder.filter(function (id) {
-      return APP.coverage(id) >= min;
+      return APP.coverage(id) >= limit;
     });
   };
 
   APP.benchSkipped = function (minCoverage) {
-    var min = minCoverage === undefined ? MIN_COVERAGE : minCoverage;
+    var limit = minCoverage === undefined ? min : minCoverage;
     return APP.benchOrder.filter(function (id) {
-      return APP.coverage(id) < min;
+      return APP.coverage(id) < limit;
     });
   };
 
   APP.benchIntro = function () {
     var used = APP.benchColumns();
     var skipped = APP.benchSkipped();
+    var full = min < DEFAULT_MIN;
 
     var usedList = used.map(function (id) {
       return APP.bench[id].short + ' (' + APP.coverage(id) + ')';
     }).join(' · ');
 
     var skippedList = skipped.map(function (id) {
-      return APP.bench[id].short;
+      return APP.bench[id].short + ' (' + APP.coverage(id) + ')';
     }).join(', ');
 
+    var text = full
+      ? '<b>Показаны все ' + used.length + ' бенчмарков</b>, включая неполные: значения есть не у всех моделей. ' +
+        'Прочерк означает отсутствие прогона, а не ноль.'
+      : '<b>В матрице — ' + used.length + ' бенчмарков.</b> Показаны те, по которым есть замеры минимум у ' +
+        DEFAULT_MIN + ' моделей: ' + usedList + '.';
+
     return '<div class="card">' +
-      '<p><b>В матрице — ' + used.length + ' бенчмарков.</b> Показаны те, по которым есть замеры ' +
-      'минимум у ' + MIN_COVERAGE + ' моделей: ' + usedList + '.</p>' +
-      '<p class="small">В колонке «Замеров» — сколько из ' + APP.benchOrder.length + ' бенчмарков заполнено у модели. ' +
-      'Без публичных данных остались: ' + skippedList + '. Они доступны в описании и будут пополняться; ' +
-      'пустая клетка здесь означает отсутствие прогона, а не нулевой результат.</p>' +
-      '<p class="small">Наведите на <b>?</b> рядом с названием — откроется пояснение: что измеряет, год, harness, шкала и оговорки. ' +
-      'Звёздочка <b>*</b> отмечает калибровочную оценку, а не прямой замер.</p>' +
+      '<p>' + text + '</p>' +
+      (skipped.length && !full
+        ? '<p class="small">Не вошли из-за низкого покрытия: ' + skippedList + '.</p>'
+        : '') +
+      '<p class="small">В колонке «Замеров» — сколько из ' + APP.benchOrder.length +
+      ' бенчмарков заполнено у модели. Наведите на <b>?</b> рядом с названием — откроется пояснение: ' +
+      'что измеряет, год, harness, шкала и оговорки. Звёздочка <b>*</b> отмечает калибровочную оценку.</p>' +
+      '<label class="check"><input type="checkbox" id="bench-full"' + (full ? ' checked' : '') + '> ' +
+      'Показать неполные колонки</label>' +
       '</div>';
   };
 })(window.APP = window.APP || {});
@@ -4553,8 +4614,6 @@ table.grid.compare thead th:first-child {
     var intro = document.getElementById('bench-intro');
     if (!host) return;
 
-    if (intro) intro.innerHTML = APP.benchIntro();
-
     host.innerHTML = APP.legend.compact() + '<div id="bench-toolbar"></div><div id="bench-grid"></div>';
 
     var table = APP.table.create({
@@ -4565,6 +4624,21 @@ table.grid.compare thead th:first-child {
     });
 
     APP.filters.attach(table, document.getElementById('bench-toolbar'));
+
+    function renderIntro() {
+      if (!intro) return;
+      intro.innerHTML = APP.benchIntro();
+      var full = intro.querySelector('#bench-full');
+      if (full) {
+        full.addEventListener('change', function () {
+          APP.setBenchMinCoverage(full.checked ? 1 : 8);
+          table.setColumns(columns());
+          renderIntro();
+        });
+      }
+    }
+
+    renderIntro();
   }
 
   APP.modules.push(init);

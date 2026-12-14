@@ -14,7 +14,7 @@
 
   APP.regScores('qwen3-8-27b', {
     ba: 55.1,
-    swe: 86.0, swep: 61.7, lcb: 90.3,
+    swe: 86.0, swep: 61.7, lcb: 90.3, ds: 42.2,
     gpqa: 89.2
   }, 'agg');
 

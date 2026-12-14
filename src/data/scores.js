@@ -57,7 +57,8 @@
 
   APP.regScores('gemini-4-argon', {
     aa: 50.4, vals: 69.2, aci: 83.7, ba: 79.4, lcb: [100, 'estimated'], ds: 77.9,
-    tb: 55.5, tb0: 57.4, gpqa: 94.8, aime: 97.3, lb: 95.1
+    tb: 55.5, tb0: 57.4, gpqa: 94.8, aime: 97.3, lb: 95.1,
+    mcp: 89.6
   }, 'agg');
 
   APP.regScores('qwen3-8-max', {
@@ -80,11 +81,12 @@
 
   APP.regScores('kimi-k3-1-pro', {
     aa: 46.0, vals: 62.5, aci: 79.9, ba: 74.7, swe: 86.8, lcb: [100, 'estimated'],
-    ds: 75.5, tb: 59.7, tb0: 65.7, fc: 19.9, gpqa: 94.2, aime: 96.7, lb: 91.1
+    ds: 75.5, tb: 59.7, tb0: 65.7, fc: 19.9, gpqa: 94.2, aime: 96.7, lb: 91.1,
+    osworld: 79.6
   }, 'agg');
 
   APP.regScores('minimax-m4', {
-    aci: 80.2, ba: 72.6
+    aci: 80.2, ba: 72.6, tb0: 57.1, fc: 33.0
   }, 'agg');
 
   APP.regScores('deepseek-v4-pro', {
@@ -93,7 +95,7 @@
   }, 'vals');
 
   APP.regScores('step-5', {
-    aa: 40.0, ba: 76.5, ds: 74.8, tb: 44.4, fc: 25.1
+    aa: 40.0, ba: 76.5, ds: 74.8, tb: 44.4, tb0: 41.9, fc: 25.1
   }, 'aa');
 
   APP.regScores('gpt-5-6-luna', {
@@ -136,7 +138,9 @@
     ba: 52.2, swep: 57.6
   }, 'agg');
 
-  APP.regScores('qwen3-8-flash', {}, 'agg');
+  APP.regScores('qwen3-8-flash', {
+    swe: 77.2, swep: 62.5, lcb: [91.9, 'estimated'], ds: 58.7, gpqa: 91.7
+  }, 'vendor');
 
   APP.regScores('glm-5-3-flash', {
     vals: 50.9, aci: 58.4, ba: 61.3, swe: 92.0, lcb: [94.0, 'estimated'], ds: 63.4,
@@ -161,10 +165,11 @@
   }, 'vals');
 
   APP.regScores('muse-spark-1-3', {
-    aa: 36.4, lb: 89.7
+    aa: 36.4, tb: 14.85, lb: 89.7
   }, 'agg');
 
   APP.regScores('hy4-flash', {
+    ds: 64.6,
     tb0: 19.2
   }, 'agg');
 

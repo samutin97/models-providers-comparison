@@ -1,42 +1,60 @@
 (function (APP) {
   'use strict';
 
-  var MIN_COVERAGE = 8;
+  var DEFAULT_MIN = 8;
+  var min = DEFAULT_MIN;
+
+  APP.benchMinCoverage = function () {
+    return min;
+  };
+
+  APP.setBenchMinCoverage = function (value) {
+    min = value;
+  };
 
   APP.benchColumns = function (minCoverage) {
-    var min = minCoverage === undefined ? MIN_COVERAGE : minCoverage;
+    var limit = minCoverage === undefined ? min : minCoverage;
     return APP.benchOrder.filter(function (id) {
-      return APP.coverage(id) >= min;
+      return APP.coverage(id) >= limit;
     });
   };
 
   APP.benchSkipped = function (minCoverage) {
-    var min = minCoverage === undefined ? MIN_COVERAGE : minCoverage;
+    var limit = minCoverage === undefined ? min : minCoverage;
     return APP.benchOrder.filter(function (id) {
-      return APP.coverage(id) < min;
+      return APP.coverage(id) < limit;
     });
   };
 
   APP.benchIntro = function () {
     var used = APP.benchColumns();
     var skipped = APP.benchSkipped();
+    var full = min < DEFAULT_MIN;
 
     var usedList = used.map(function (id) {
       return APP.bench[id].short + ' (' + APP.coverage(id) + ')';
     }).join(' · ');
 
     var skippedList = skipped.map(function (id) {
-      return APP.bench[id].short;
+      return APP.bench[id].short + ' (' + APP.coverage(id) + ')';
     }).join(', ');
 
+    var text = full
+      ? '<b>Показаны все ' + used.length + ' бенчмарков</b>, включая неполные: значения есть не у всех моделей. ' +
+        'Прочерк означает отсутствие прогона, а не ноль.'
+      : '<b>В матрице — ' + used.length + ' бенчмарков.</b> Показаны те, по которым есть замеры минимум у ' +
+        DEFAULT_MIN + ' моделей: ' + usedList + '.';
+
     return '<div class="card">' +
-      '<p><b>В матрице — ' + used.length + ' бенчмарков.</b> Показаны те, по которым есть замеры ' +
-      'минимум у ' + MIN_COVERAGE + ' моделей: ' + usedList + '.</p>' +
-      '<p class="small">В колонке «Замеров» — сколько из ' + APP.benchOrder.length + ' бенчмарков заполнено у модели. ' +
-      'Без публичных данных остались: ' + skippedList + '. Они доступны в описании и будут пополняться; ' +
-      'пустая клетка здесь означает отсутствие прогона, а не нулевой результат.</p>' +
-      '<p class="small">Наведите на <b>?</b> рядом с названием — откроется пояснение: что измеряет, год, harness, шкала и оговорки. ' +
-      'Звёздочка <b>*</b> отмечает калибровочную оценку, а не прямой замер.</p>' +
+      '<p>' + text + '</p>' +
+      (skipped.length && !full
+        ? '<p class="small">Не вошли из-за низкого покрытия: ' + skippedList + '.</p>'
+        : '') +
+      '<p class="small">В колонке «Замеров» — сколько из ' + APP.benchOrder.length +
+      ' бенчмарков заполнено у модели. Наведите на <b>?</b> рядом с названием — откроется пояснение: ' +
+      'что измеряет, год, harness, шкала и оговорки. Звёздочка <b>*</b> отмечает калибровочную оценку.</p>' +
+      '<label class="check"><input type="checkbox" id="bench-full"' + (full ? ' checked' : '') + '> ' +
+      'Показать неполные колонки</label>' +
       '</div>';
   };
 })(window.APP = window.APP || {});

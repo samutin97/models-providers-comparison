@@ -19,13 +19,13 @@
   APP.regScores('gpt-6-2-astra', {
     aa: 62.0, aci: 95.2, ba: 90.3,
     tb: 62.1, fc: 49.0,
-    gpqa: 96.8
+    gpqa: 96.8, hle: 66.6
   }, 'agg');
 
   APP.regScores('gpt-6-astra', {
     aa: 57.0, ba: 82.5,
     tb: 60.3,
-    gpqa: 96.3, aime: 100, lb: 92.7
+    gpqa: 96.3, aime: 100, lb: 92.7, hle: 60.6
   }, 'agg');
 
   APP.regScores('gpt-6-1-sol', {
@@ -49,7 +49,8 @@
   APP.regScores('gpt-5-6-sol', {
     ba: 74.9,
     swe: 96.2,
-    tb: 38.5
+    tb: 38.5,
+    mcp: 81.8
   }, 'vals');
 
   APP.regScores('gpt-5-6-terra', {

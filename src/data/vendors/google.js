@@ -15,13 +15,15 @@
 
   APP.regScores('gemini-4-neon', {
     aa: 62.0, aci: 92.1, ba: 92.4,
-    tb: 61.2, fc: 46.2
+    tb: 61.2, fc: 46.2,
+    hle: 65.2
   }, 'agg');
 
   APP.regScores('gemini-4-carbon', {
     aa: 59.4, aci: 88.8, ba: 91.8,
     tb: 64.5,
-    gpqa: 96.8, aime: 99.3
+    gpqa: 96.8, aime: 99.3, hle: 63.6,
+    osworld: 81.5
   }, 'agg');
 
   APP.regScores('gemini-4-hydrogen', {

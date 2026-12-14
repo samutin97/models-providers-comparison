@@ -431,6 +431,19 @@
     this.render();
   };
 
+  // Пересобрать таблицу с другим набором колонок, сохранив состояние и фильтры.
+  Table.prototype.setColumns = function (columns) {
+    this.cfg.columns = columns;
+    var wrap = this.root.querySelector('.tablewrap');
+    if (wrap) this.root.removeChild(wrap);
+    this.tbody = null;
+    this.thead = null;
+    this.state.sortKey = null;
+    this.state.dir = 1;
+    this.build();
+    this.render();
+  };
+
   Table.prototype.setData = function (rows) {    this.rows = rows.slice();
     this.byId = Object.create(null);
     this.rows.forEach(function (row) {

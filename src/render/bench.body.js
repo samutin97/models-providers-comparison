@@ -64,8 +64,6 @@
     var intro = document.getElementById('bench-intro');
     if (!host) return;
 
-    if (intro) intro.innerHTML = APP.benchIntro();
-
     host.innerHTML = APP.legend.compact() + '<div id="bench-toolbar"></div><div id="bench-grid"></div>';
 
     var table = APP.table.create({
@@ -76,6 +74,21 @@
     });
 
     APP.filters.attach(table, document.getElementById('bench-toolbar'));
+
+    function renderIntro() {
+      if (!intro) return;
+      intro.innerHTML = APP.benchIntro();
+      var full = intro.querySelector('#bench-full');
+      if (full) {
+        full.addEventListener('change', function () {
+          APP.setBenchMinCoverage(full.checked ? 1 : 8);
+          table.setColumns(columns());
+          renderIntro();
+        });
+      }
+    }
+
+    renderIntro();
   }
 
   APP.modules.push(init);
