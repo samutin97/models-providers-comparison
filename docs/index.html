@@ -3191,6 +3191,7 @@ table.grid.compare thead th:first-child {
   ];
 
   APP.methodNotes = [
+    'Замеры референсных моделей собраны из публичных лидербордов и карточек вендоров; harness у них может отличаться от того, что использовался для моделей подписки. Сравнивать внутри колонки — корректно, между колонками — только как ориентир.',
     'SWE-bench Verified насыщен: лидеры 96–97%, Vals AI прекратил новые прогоны с 01.09.2026 — у свежих моделей результата просто нет.',
     'LiveCodeBench v6 у большинства моделей — калибровочная оценка по NL2Repo (R² 0.81, ошибка около 1.9 п.п.), а не прямой замер. Такие значения помечены звёздочкой.',
     'Terminal-Bench 4.0 и 4.1 — один и тот же набор задач с разными проверками; напрямую между собой не сравниваются.',
@@ -3798,7 +3799,10 @@ table.grid.compare thead th:first-child {
     ]
   };
 
-  APP.regScores('kimi-k2-7-code', { swe: 78.2 }, 'vals');
+  APP.regScores('kimi-k2-7-code', {
+    ba: 48.6,
+    swe: 78.2
+  }, 'vals');
 })(window.APP = window.APP || {});
 
 </script>
@@ -3819,10 +3823,28 @@ table.grid.compare thead th:first-child {
     ]
   };
 
-  APP.regScores('gemini-4-neon', { aa: 62.0, tb: 61.2, fc: 46.2 }, 'agg');
-  APP.regScores('gemini-4-carbon', { aa: 59.4, tb: 64.5 }, 'agg');
-  APP.regScores('gemini-4-hydrogen', { tb: 56.4 }, 'agg');
-  APP.regScores('gemini-3-1-pro', { swe: 80.6, gpqa: 94.3, lcb: 91.7 }, 'agg');
+  APP.regScores('gemini-4-neon', {
+    aa: 62.0, aci: 92.1, ba: 92.4,
+    tb: 61.2, fc: 46.2
+  }, 'agg');
+
+  APP.regScores('gemini-4-carbon', {
+    aa: 59.4, aci: 88.8, ba: 91.8,
+    tb: 64.5,
+    gpqa: 96.8, aime: 99.3
+  }, 'agg');
+
+  APP.regScores('gemini-4-hydrogen', {
+    aa: 54.0, aci: 83.2, ba: 77.8,
+    tb: 56.4,
+    gpqa: 96.8, aime: 97.1
+  }, 'agg');
+
+  APP.regScores('gemini-3-1-pro', {
+    ba: 56.3,
+    swe: 80.6, lcb: 91.7,
+    gpqa: 94.3, aime: 95.0
+  }, 'agg');
 })(window.APP = window.APP || {});
 
 </script>
@@ -3842,9 +3864,22 @@ table.grid.compare thead th:first-child {
     ]
   };
 
-  APP.regScores('qwen3-8-27b', { swe: 86.0, lcb: 90.3, gpqa: 89.2, swep: 61.7 }, 'agg');
-  APP.regScores('qwen3-8-omni-flash', { lcb: 92.6, swep: 63.3 }, 'vendor');
-  APP.regScores('qwen3-7-max', { lcb: 91.6, gpqa: 86.4 }, 'agg');
+  APP.regScores('qwen3-8-27b', {
+    ba: 55.1,
+    swe: 86.0, swep: 61.7, lcb: 90.3,
+    gpqa: 89.2
+  }, 'agg');
+
+  APP.regScores('qwen3-8-omni-flash', {
+    ba: 60.8,
+    swep: 63.3, lcb: 92.6
+  }, 'vendor');
+
+  APP.regScores('qwen3-7-max', {
+    ba: 57.6,
+    lcb: 91.6,
+    gpqa: 86.4
+  }, 'agg');
 })(window.APP = window.APP || {});
 
 </script>
@@ -3868,13 +3903,46 @@ table.grid.compare thead th:first-child {
     ]
   };
 
-  APP.regScores('gpt-6-2-astra', { aa: 62.0, tb: 62.1, fc: 49.0 }, 'agg');
-  APP.regScores('gpt-6-astra', { aa: 57.0, tb: 60.3 }, 'agg');
-  APP.regScores('gpt-6-1-sol', { aa: 55.0, tb: 60.9 }, 'agg');
-  APP.regScores('gpt-6-1-terra', { aa: 51.0, tb: 53.3 }, 'agg');
-  APP.regScores('gpt-6-sol', { tb: 50.3 }, 'agg');
-  APP.regScores('gpt-5-6-sol', { swe: 96.2, tb: 38.5 }, 'vals');
-  APP.regScores('gpt-5-6-terra', { swe: 95.4 }, 'vals');
+  APP.regScores('gpt-6-2-astra', {
+    aa: 62.0, aci: 95.2, ba: 90.3,
+    tb: 62.1, fc: 49.0,
+    gpqa: 96.8
+  }, 'agg');
+
+  APP.regScores('gpt-6-astra', {
+    aa: 57.0, ba: 82.5,
+    tb: 60.3,
+    gpqa: 96.3, aime: 100, lb: 92.7
+  }, 'agg');
+
+  APP.regScores('gpt-6-1-sol', {
+    aa: 55.0, ba: 80.8,
+    tb: 60.9,
+    gpqa: 95.6, aime: 100, lb: 92.6
+  }, 'agg');
+
+  APP.regScores('gpt-6-1-terra', {
+    aa: 51.0, ba: 80.6,
+    tb: 53.3,
+    gpqa: 93.8, aime: 98.7
+  }, 'agg');
+
+  APP.regScores('gpt-6-sol', {
+    ba: 75.1,
+    lcb: [98.1, 'estimated'],
+    tb: 50.3
+  }, 'agg');
+
+  APP.regScores('gpt-5-6-sol', {
+    ba: 74.9,
+    swe: 96.2,
+    tb: 38.5
+  }, 'vals');
+
+  APP.regScores('gpt-5-6-terra', {
+    ba: 70.2,
+    swe: 95.4
+  }, 'vals');
 })(window.APP = window.APP || {});
 
 </script>
@@ -3897,23 +3965,33 @@ table.grid.compare thead th:first-child {
   };
 
   APP.regScores('claude-opus-5-5', {
-    aa: 58.0, swe: 97.0, tb: 65.8, fc: 47.3, hle: 68.0, lb: 92.2
+    aa: 58.0, aci: 93.5, ba: 87.5,
+    swe: 97.0, swep: 89.9, lcb: [100, 'estimated'],
+    tb: 65.8, fc: 47.3,
+    gpqa: 94.6, aime: 99.7, hle: 68.0, lb: 92.2
   }, 'agg');
 
   APP.regScores('claude-fable-5-2', {
-    aa: 65.0, swe: 95.0, tb: 65.8, fc: 50.2
+    aa: 65.0, aci: 95.4, ba: 92.3,
+    swe: 95.0, swep: 93.0, lcb: [100, 'estimated'],
+    tb: 65.8, fc: 50.2
   }, 'agg');
 
   APP.regScores('claude-sonnet-5-5', {
-    aa: 54.2, swe: 96.7, tb: 63.9, fc: 42.0, lb: 91.6
+    aa: 54.2, ba: 85.9,
+    swe: 96.7, swep: 81.3, lcb: [97.3, 'estimated'],
+    tb: 63.9, fc: 42.0,
+    gpqa: 91.5, aime: 96.7, lb: 91.6
   }, 'agg');
 
   APP.regScores('claude-opus-5', {
-    swe: 96.0, tb: 53.3
+    ba: 76.4,
+    swe: 96.0, swep: 79.2, lcb: [100, 'estimated'],
+    tb: 53.3
   }, 'agg');
 
   APP.regScores('claude-mythos-5', {
-    swe: 95.5, swep: 80.3
+    swe: 95.5, swep: 80.3, lcb: [96.9, 'estimated']
   }, 'agg');
 })(window.APP = window.APP || {});
 
@@ -3948,7 +4026,9 @@ table.grid.compare thead th:first-child {
     ]
   };
 
-  APP.regScores('deepseek-v4-flash-0731', { swe: 88.8, gpqa: 91.0 }, 'vals');
+  APP.regScores('deepseek-v4-flash-0731', {
+    swe: 88.8, lcb: 90.9, gpqa: 91.0
+  }, 'vals');
 })(window.APP = window.APP || {});
 
 </script>
@@ -3967,8 +4047,16 @@ table.grid.compare thead th:first-child {
     ]
   };
 
-  APP.regScores('grok-4-6', { swe: 95.6, lb: 91.2 }, 'agg');
-  APP.regScores('grok-4-5', { swe: 86.6 }, 'vals');
+  APP.regScores('grok-4-6', {
+    ba: 67.6,
+    swe: 95.6,
+    lb: 91.2
+  }, 'agg');
+
+  APP.regScores('grok-4-5', {
+    ba: 60.6,
+    swe: 86.6
+  }, 'vals');
 })(window.APP = window.APP || {});
 
 </script>
@@ -3987,8 +4075,16 @@ table.grid.compare thead th:first-child {
     ]
   };
 
-  APP.regScores('muse-wonder-full', { aa: 49.7, ds: 79.0 }, 'agg');
-  APP.regScores('muse-wonder', { ds: 78.8 }, 'agg');
+  APP.regScores('muse-wonder-full', {
+    aa: 49.7, ba: 81.3,
+    lcb: [100, 'estimated'], ds: 79.0
+  }, 'agg');
+
+  APP.regScores('muse-wonder', {
+    ba: 73.9,
+    lcb: [100, 'estimated'], ds: 78.8,
+    gpqa: 93.1, aime: 96.0
+  }, 'agg');
 })(window.APP = window.APP || {});
 
 </script>

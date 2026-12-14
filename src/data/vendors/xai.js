@@ -11,6 +11,14 @@
     ]
   };
 
-  APP.regScores('grok-4-6', { swe: 95.6, lb: 91.2 }, 'agg');
-  APP.regScores('grok-4-5', { swe: 86.6 }, 'vals');
+  APP.regScores('grok-4-6', {
+    ba: 67.6,
+    swe: 95.6,
+    lb: 91.2
+  }, 'agg');
+
+  APP.regScores('grok-4-5', {
+    ba: 60.6,
+    swe: 86.6
+  }, 'vals');
 })(window.APP = window.APP || {});

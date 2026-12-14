@@ -11,6 +11,14 @@
     ]
   };
 
-  APP.regScores('muse-wonder-full', { aa: 49.7, ds: 79.0 }, 'agg');
-  APP.regScores('muse-wonder', { ds: 78.8 }, 'agg');
+  APP.regScores('muse-wonder-full', {
+    aa: 49.7, ba: 81.3,
+    lcb: [100, 'estimated'], ds: 79.0
+  }, 'agg');
+
+  APP.regScores('muse-wonder', {
+    ba: 73.9,
+    lcb: [100, 'estimated'], ds: 78.8,
+    gpqa: 93.1, aime: 96.0
+  }, 'agg');
 })(window.APP = window.APP || {});

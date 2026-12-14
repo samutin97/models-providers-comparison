@@ -16,11 +16,44 @@
     ]
   };
 
-  APP.regScores('gpt-6-2-astra', { aa: 62.0, tb: 62.1, fc: 49.0 }, 'agg');
-  APP.regScores('gpt-6-astra', { aa: 57.0, tb: 60.3 }, 'agg');
-  APP.regScores('gpt-6-1-sol', { aa: 55.0, tb: 60.9 }, 'agg');
-  APP.regScores('gpt-6-1-terra', { aa: 51.0, tb: 53.3 }, 'agg');
-  APP.regScores('gpt-6-sol', { tb: 50.3 }, 'agg');
-  APP.regScores('gpt-5-6-sol', { swe: 96.2, tb: 38.5 }, 'vals');
-  APP.regScores('gpt-5-6-terra', { swe: 95.4 }, 'vals');
+  APP.regScores('gpt-6-2-astra', {
+    aa: 62.0, aci: 95.2, ba: 90.3,
+    tb: 62.1, fc: 49.0,
+    gpqa: 96.8
+  }, 'agg');
+
+  APP.regScores('gpt-6-astra', {
+    aa: 57.0, ba: 82.5,
+    tb: 60.3,
+    gpqa: 96.3, aime: 100, lb: 92.7
+  }, 'agg');
+
+  APP.regScores('gpt-6-1-sol', {
+    aa: 55.0, ba: 80.8,
+    tb: 60.9,
+    gpqa: 95.6, aime: 100, lb: 92.6
+  }, 'agg');
+
+  APP.regScores('gpt-6-1-terra', {
+    aa: 51.0, ba: 80.6,
+    tb: 53.3,
+    gpqa: 93.8, aime: 98.7
+  }, 'agg');
+
+  APP.regScores('gpt-6-sol', {
+    ba: 75.1,
+    lcb: [98.1, 'estimated'],
+    tb: 50.3
+  }, 'agg');
+
+  APP.regScores('gpt-5-6-sol', {
+    ba: 74.9,
+    swe: 96.2,
+    tb: 38.5
+  }, 'vals');
+
+  APP.regScores('gpt-5-6-terra', {
+    ba: 70.2,
+    swe: 95.4
+  }, 'vals');
 })(window.APP = window.APP || {});

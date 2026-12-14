@@ -13,8 +13,26 @@
     ]
   };
 
-  APP.regScores('gemini-4-neon', { aa: 62.0, tb: 61.2, fc: 46.2 }, 'agg');
-  APP.regScores('gemini-4-carbon', { aa: 59.4, tb: 64.5 }, 'agg');
-  APP.regScores('gemini-4-hydrogen', { tb: 56.4 }, 'agg');
-  APP.regScores('gemini-3-1-pro', { swe: 80.6, gpqa: 94.3, lcb: 91.7 }, 'agg');
+  APP.regScores('gemini-4-neon', {
+    aa: 62.0, aci: 92.1, ba: 92.4,
+    tb: 61.2, fc: 46.2
+  }, 'agg');
+
+  APP.regScores('gemini-4-carbon', {
+    aa: 59.4, aci: 88.8, ba: 91.8,
+    tb: 64.5,
+    gpqa: 96.8, aime: 99.3
+  }, 'agg');
+
+  APP.regScores('gemini-4-hydrogen', {
+    aa: 54.0, aci: 83.2, ba: 77.8,
+    tb: 56.4,
+    gpqa: 96.8, aime: 97.1
+  }, 'agg');
+
+  APP.regScores('gemini-3-1-pro', {
+    ba: 56.3,
+    swe: 80.6, lcb: 91.7,
+    gpqa: 94.3, aime: 95.0
+  }, 'agg');
 })(window.APP = window.APP || {});

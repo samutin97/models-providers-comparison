@@ -12,7 +12,20 @@
     ]
   };
 
-  APP.regScores('qwen3-8-27b', { swe: 86.0, lcb: 90.3, gpqa: 89.2, swep: 61.7 }, 'agg');
-  APP.regScores('qwen3-8-omni-flash', { lcb: 92.6, swep: 63.3 }, 'vendor');
-  APP.regScores('qwen3-7-max', { lcb: 91.6, gpqa: 86.4 }, 'agg');
+  APP.regScores('qwen3-8-27b', {
+    ba: 55.1,
+    swe: 86.0, swep: 61.7, lcb: 90.3,
+    gpqa: 89.2
+  }, 'agg');
+
+  APP.regScores('qwen3-8-omni-flash', {
+    ba: 60.8,
+    swep: 63.3, lcb: 92.6
+  }, 'vendor');
+
+  APP.regScores('qwen3-7-max', {
+    ba: 57.6,
+    lcb: 91.6,
+    gpqa: 86.4
+  }, 'agg');
 })(window.APP = window.APP || {});

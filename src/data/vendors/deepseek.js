@@ -10,5 +10,7 @@
     ]
   };
 
-  APP.regScores('deepseek-v4-flash-0731', { swe: 88.8, gpqa: 91.0 }, 'vals');
+  APP.regScores('deepseek-v4-flash-0731', {
+    swe: 88.8, lcb: 90.9, gpqa: 91.0
+  }, 'vals');
 })(window.APP = window.APP || {});

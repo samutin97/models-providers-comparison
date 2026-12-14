@@ -10,5 +10,8 @@
     ]
   };
 
-  APP.regScores('kimi-k2-7-code', { swe: 78.2 }, 'vals');
+  APP.regScores('kimi-k2-7-code', {
+    ba: 48.6,
+    swe: 78.2
+  }, 'vals');
 })(window.APP = window.APP || {});
